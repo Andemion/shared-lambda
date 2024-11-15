@@ -10,5 +10,5 @@ RUN mamba env update --name base --file environment.yml
 
 SHELL ["mamba", "run", "-n", "base", "/bin/bash", "-c"]
 COPY . .
-EXPOSE 6604
+EXPOSE ${PORT_EXPOSED}
 ENTRYPOINT ["python", "-u", "app.py"]
