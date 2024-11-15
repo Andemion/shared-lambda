@@ -12,7 +12,7 @@ import os
 def get_secret():
 
     secret_name = os.getenv('AWS_SECRETMANAGER_NAME')
-    aws_region = os.getenv('AWS_REGION')
+    aws_region = os.getenv('AMAZON_REGION')
 
     # Create a Secrets Manager client
     session = boto3.session.Session()
