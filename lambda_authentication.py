@@ -3,19 +3,28 @@
 # https://aws.amazon.com/developers/getting-started/python/
 
 import boto3
-import base64
 
 from botocore.exceptions import ClientError
-from tornado.options import options
 import os
 
-def get_secret():
 
+def check_aws_secret(request_secret):
     secret_name = os.getenv('AWS_SECRETMANAGER_NAME')
     aws_region = os.getenv('AMAZON_REGION')
+    secret_key = os.getenv('AWS_SECRETMANAGER_KEY')
 
-    # Create a Secrets Manager client
-    session = boto3.session.Session()
+    # Create a Session to authenticate calls
+    if os.getenv("LOCAL_ENVIRONMENT"):
+        # We use an Api-Key when code in run in development environment
+        session = boto3.session.Session(
+            aws_access_key_id=os.getenv('AWS_ACCESS_KEY_ID'),
+            aws_secret_access_key=os.getenv('AWS_SECRET_ACCESS_KEY'),
+            region_name=aws_region
+        )
+    else:
+        # Otherwise, it is the lambda execution role that will carry permissions
+        session = boto3.session.Session()
+
     client = session.client(service_name='secretsmanager', region_name=aws_region)
 
     # In this sample we only handle the specific exceptions for the 'GetSecretValue' API.
@@ -26,6 +35,11 @@ def get_secret():
         get_secret_value_response = client.get_secret_value(
             SecretId=secret_name
         )
+
+        if get_secret_value_response['SecretString'][secret_key] == request_secret:
+            return session
+        else:
+            return None
     except ClientError as e:
         if e.response['Error']['Code'] == 'DecryptionFailureException':
             # Secrets Manager can't decrypt the protected secret text using the provided KMS key.
@@ -47,25 +61,3 @@ def get_secret():
             # We can't find the resource that you asked for.
             # Deal with the exception here, and/or rethrow at your discretion.
             raise e
-    else:
-        # Decrypts secret using the associated KMS key.
-        # Depending on whether the secret is a string or binary, one of these fields will be populated.
-        if 'SecretString' in get_secret_value_response:
-            secret = get_secret_value_response['SecretString']
-        else:
-            decoded_binary_secret = base64.b64decode(get_secret_value_response['SecretBinary'])
-
-    return get_secret_value_response
-
-
-def check_aws_secret(request_secret):
-    #secret_key handling
-    secret_key = os.getenv('AWS_SECRETMANAGER_KEY')
-    try:
-        return request_secret==eval(get_secret()['SecretString'])[secret_key]
-    except Exception as e:
-        raise e
-
-
-if __name__ == '__main__':
-    get_secret()
