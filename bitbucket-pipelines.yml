@@ -1,9 +1,9 @@
-image: python:3.12
-
-pipelines:
-  branches:
-    prod:
-      - step:
+definitions:
+  services:
+    docker:
+      memory: 3072
+  steps:
+      - step: &build-lambda
           size: 2x
           name: Publish docker API image
           caches:
@@ -37,8 +37,3 @@ pipelines:
 
             # Mettre à jour la fonction lambda avec la dernière image
             - aws lambda update-function-code --function-name $FUNCTION_NAME --image-uri $AWS_USER_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$REPOSITORY_NAME:${BITBUCKET_BRANCH}-latest
-
-definitions:
-  services:
-    docker:
-      memory: 3072
