@@ -10,7 +10,7 @@ import os
 
 def check_aws_secret(request_secret):
     secret_name = os.getenv('AWS_SECRETMANAGER_NAME')
-    aws_region = os.getenv('AMAZON_REGION')
+    aws_region = os.getenv('AWS_REGION')
     secret_key = os.getenv('AWS_SECRETMANAGER_KEY')
 
     # Create a Session to authenticate calls
