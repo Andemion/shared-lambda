@@ -1,0 +1,26 @@
+name: extract_acte
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - boto3
+  - botocore
+  - jsonschema
+  - openai
+  - pip
+  - pypdf2
+  - pyopenssl
+  - python
+  - python-dateutil
+  - python-dotenv
+  - python-tzdata
+  - pytz
+  - pytz-deprecation-shim
+  - regex
+  - s3transfer
+  - tornado
+  - unidecode
+  - pip:
+      - awslambdaric
+      - elasticsearch
+      - pydevd_pycharm
