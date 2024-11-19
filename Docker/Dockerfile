@@ -8,10 +8,7 @@ COPY shared/Docker/environment.yml .
 
 RUN mamba env update --name base --file environment.yml
 
-# Copy the directory if exist
-COPY SpecialDocker /SpecialDocker/
-
-# if directory was copy run the command
+# if directory run the command
 RUN if [ -d "/SpecialDocker" ]; then \
         cp /SpecialDocker/environment_spe.yml . && \
         mamba env update --name base --file environment_spe.yml; \

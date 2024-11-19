@@ -1,4 +1,4 @@
-name: extract_acte
+name: ${APP_DIR}
 channels:
   - conda-forge
   - defaults
