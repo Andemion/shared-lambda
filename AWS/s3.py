@@ -19,7 +19,7 @@ class S3Client:
         local_path = os.path.join(local_dir, os.path.basename(file_key))
         self.client.download_file(bucket_name, file_key, local_path)
 
-    def download_file_FS_byte_buffer(self, bucket_name, file_key):
+    def download_file_byte_buffer(self, bucket_name, file_key):
         # Télécharge un fichier depuis S3 et le garde en mémoire sous forme de BytesIO
         file_buffer = io.BytesIO()
         self.client.download_fileobj(bucket_name, file_key, file_buffer)
