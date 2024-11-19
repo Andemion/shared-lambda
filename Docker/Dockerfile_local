@@ -9,9 +9,9 @@ COPY shared/Docker/environment.yml .
 RUN mamba env update --name base --file environment.yml
 
 # if directory run the command
-RUN if [ -d "/Docker" ]; then \
-        cp /Docker/environment.yml . && \
-        mamba env update --name base --file environment.yml; \
+RUN if [ -d "/Docker2" ]; then \
+        cp /Docker2/environment2.yml . && \
+        mamba env update --name base --file environment2.yml; \
     fi
 
 SHELL ["mamba", "run", "-n", "base", "/bin/bash", "-c"]
