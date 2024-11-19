@@ -20,7 +20,7 @@ def call_2_gpt(question, text, function, second_call=False, prompt_return="", re
     openai.api_key = os.getenv('OPENAI_API_KEY')
     openai.models.list()
     response = openai.chat.completions.create(
-        model="gpt-4o",
+        model=os.getenv('OPENAI_MODEL', 'gpt-4o'),
         response_format={"type": "json_object"},
         messages=messages,
         functions=function

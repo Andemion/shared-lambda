@@ -1,17 +1,17 @@
 # Use this code snippet in your app.
 # If you need more information about configurations or implementing the sample code, visit the AWS docs:
 # https://aws.amazon.com/developers/getting-started/python/
-
+import os
 import boto3
 
 from botocore.exceptions import ClientError
-import os
 
 
 def check_aws_secret(request_secret):
+
     secret_name = os.getenv('AWS_SECRETMANAGER_NAME')
-    aws_region = os.getenv('AMAZON_REGION')
     secret_key = os.getenv('AWS_SECRETMANAGER_KEY')
+    aws_region = os.getenv('AMAZON_REGION')
 
     # Create a Session to authenticate calls
     if os.getenv("LOCAL_ENVIRONMENT"):
@@ -36,7 +36,7 @@ def check_aws_secret(request_secret):
             SecretId=secret_name
         )
 
-        if get_secret_value_response['SecretString'][secret_key] == request_secret:
+        if request_secret in get_secret_value_response['SecretString']:
             return session
         else:
             return None
