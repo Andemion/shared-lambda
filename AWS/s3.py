@@ -2,6 +2,7 @@ import logging
 import os
 import io
 
+from boto3 import Session
 from botocore.exceptions import ClientError
 
 s3_region_name = os.getenv('AMAZON_REGION')
