@@ -10,7 +10,7 @@ import requests
 class OpensearchClient:
     def __init__(self, index_name):
         self.open_search_auth = os.getenv('OPEN_SEARCH_AUTH')
-        self.base_opensearch_url = f"{os.getenv('OPEN_SEARCH_URL')}/{index_name}/"
+        self.base_opensearch_url = f"{os.getenv('OPEN_SEARCH_URL')}/{index_name}"
         self.requests_headers = {
             'Authorization': 'Basic ' + self.open_search_auth,
             'Content-Type': 'application/json'
