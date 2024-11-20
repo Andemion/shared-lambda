@@ -44,29 +44,23 @@ class S3Client:
         )
         print(f"Image uploadée sur S3: s3://{s3_bucket}/{s3_image_output_filename}")
 
+    def create_presigned_url(self, bucket_name, object_name, expiration=3600):
 
-# TODO: Passer cet appel de fonction dans le client et reporter la modif dans les repos concernés
-# TODO: Si un repo est concerné, il faut modifier l'instanciation du client et l'appel à la fonction
-def create_presigned_url(bucket_name, object_name, aws_session, expiration=3600):
-    client_s3 = aws_session.client("s3", region_name=s3_region_name)
+        try:
+            response = self.client.generate_presigned_url('get_object',
+                                                        Params={'Bucket': bucket_name,
+                                                                'Key': object_name},
+                                                        ExpiresIn=expiration)
+        except ClientError as e:
+            logging.error(e)
+            return None
 
-    try:
-        response = client_s3.generate_presigned_url('get_object',
-                                                    Params={'Bucket': bucket_name,
-                                                            'Key': object_name},
-                                                    ExpiresIn=expiration)
-    except ClientError as e:
-        logging.error(e)
-        return None
+        return response
 
-    return response
+    def download_pdf_from_s3(self, file_name, bucket_name, file_path):
 
+        with open(file_path, 'wb') as f:
+            self.client.download_fileobj(bucket_name, file_name, f)
+            f.close()
 
-def download_pdf_from_s3(file_name, bucket_name, file_path, aws_session):
-    client_s3 = aws_session.client("s3", region_name=s3_region_name)
-
-    with open(file_path, 'wb') as f:
-        client_s3.download_fileobj(bucket_name, file_name, f)
-        f.close()
-
-    return file_path
+        return file_path

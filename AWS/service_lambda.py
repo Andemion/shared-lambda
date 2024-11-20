@@ -1,6 +1,8 @@
 import json
 import os
+
 from boto3 import Session
+
 
 class LambdaClient:
     def __init__(self, aws_session: Session):

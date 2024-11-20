@@ -1,21 +1,25 @@
 import os
 
+from boto3 import Session
+
 s3_region_name = os.getenv('AMAZON_REGION')
 
 
-def request_2_textract(name, bucket_name, aws_session):
+class TextractClient:
+    def __init__(self, aws_session: Session):
+        self.client = aws_session.client('textract', region_name=s3_region_name)
 
-    client_textract = aws_session.client("textract", region_name=s3_region_name)
+    def request_2_textract(self, name, bucket_name):
 
-    response = client_textract.analyze_document(
-        Document={
-            'S3Object': {
-                'Bucket': bucket_name,
-                'Name': name,
+        response = self.client.analyze_document(
+            Document={
+                'S3Object': {
+                    'Bucket': bucket_name,
+                    'Name': name,
+                },
             },
-        },
-        FeatureTypes=[
-            'TABLES',
-        ]
-    )
-    return response
+            FeatureTypes=[
+                'TABLES',
+            ]
+        )
+        return response
