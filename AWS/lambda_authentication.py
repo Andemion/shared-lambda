@@ -38,7 +38,7 @@ def check_aws_secret(request_secret):
         )
 
         if 'SecretString' in get_secret_value_response:
-            secret_response = json.loads(get_secret_value_response['SecretString't ])
+            secret_response = json.loads(get_secret_value_response['SecretString'])
 
             if secret_key in secret_response:
                 if secret_response[secret_key] == request_secret:
