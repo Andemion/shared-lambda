@@ -12,10 +12,7 @@ class S3Client:
     def __init__(self, aws_session: Session):
         self.client = aws_session.client('s3', region_name=s3_region_name)
 
-    def download_file_FS(self, bucket_name, file_key, local_dir):
-        self.client("s3",
-                    region_name=s3_region_name)
-
+    def download_file_fs(self, bucket_name, file_key, local_dir):
         local_path = os.path.join(local_dir, os.path.basename(file_key))
         self.client.download_file(bucket_name, file_key, local_path)
 
