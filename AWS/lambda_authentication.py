@@ -1,9 +1,10 @@
 # Use this code snippet in your app.
 # If you need more information about configurations or implementing the sample code, visit the AWS docs:
 # https://aws.amazon.com/developers/getting-started/python/
+import json
 import os
-import boto3
 
+import boto3
 from botocore.exceptions import ClientError
 
 
@@ -36,10 +37,14 @@ def check_aws_secret(request_secret):
             SecretId=secret_name
         )
 
-        if request_secret in get_secret_value_response['SecretString']:
-            return session
-        else:
-            return None
+        if 'SecretString' in get_secret_value_response:
+            secret_response = json.loads(get_secret_value_response['SecretString't ])
+
+            if secret_key in secret_response:
+                if secret_response[secret_key] == request_secret:
+                    return session
+        return None
+
     except ClientError as e:
         if e.response['Error']['Code'] == 'DecryptionFailureException':
             # Secrets Manager can't decrypt the protected secret text using the provided KMS key.
