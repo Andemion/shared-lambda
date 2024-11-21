@@ -26,13 +26,11 @@ class S3Client:
 
         return file_buffer
 
-    def upload_image_to_s3(self, image_bytes, image_ext, file_name, metadata=None):
-        # Upload simple d'image sur le S3
-        s3_bucket = os.getenv('S3_IMAGE_OUPUT_BUCKET')
+    def upload_image_to_s3(self, image_bytes, s3_bucket, file_name, image_ext="JPG", metadata=None, prefix= ""):
 
         s3_image_output_filename = ""
-        if os.getenv('S3_IMAGE_OUPUT_PREFIX') and len(os.getenv('S3_IMAGE_OUPUT_PREFIX')) > 0:
-            s3_image_output_filename = f"{os.getenv('S3_IMAGE_OUPUT_PREFIX')}/"
+        if len(prefix) > 0:
+            s3_image_output_filename = f"{prefix}/"
         s3_image_output_filename = f"{s3_image_output_filename}{file_name}.{image_ext}"
 
         self.client.put_object(
