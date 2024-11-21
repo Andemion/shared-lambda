@@ -26,7 +26,7 @@ class S3Client:
 
         return file_buffer
 
-    def upload_image_to_s3(self, image_bytes, s3_bucket, file_name, image_ext="JPG", metadata=None, prefix= ""):
+    def upload_image_to_s3(self, image_bytes, s3_bucket, file_name, image_ext="JPG", metadata=None, prefix=""):
 
         s3_image_output_filename = ""
         if len(prefix) > 0:
