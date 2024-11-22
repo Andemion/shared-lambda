@@ -8,11 +8,9 @@ def get_logger(name=__name__):
     Le paramètre `name` permet d'afficher le nom du module appelant dans les logs.
     """
     logger = logging.getLogger(name)
-    if not logger.hasHandlers():  # Évite d'ajouter plusieurs fois des handlers
-        handler = logging.StreamHandler(stream=sys.stdout)  # StreamHandler pour CloudWatch
-        formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-        handler.setFormatter(formatter)
-        logger.addHandler(handler)
-        logger.setLevel(logging.INFO)
-        logger.propagate = True
+    handler = logging.StreamHandler(stream=sys.stdout)  # StreamHandler pour CloudWatch
+    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+    handler.setFormatter(formatter)
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
     return logger
