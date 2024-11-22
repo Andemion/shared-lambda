@@ -12,4 +12,5 @@ def get_logger(name=__name__):
         handler.setFormatter(formatter)
         logger.addHandler(handler)
         logger.setLevel(logging.INFO)
+        logger.propagate = True
     return logger
