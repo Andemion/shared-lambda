@@ -27,11 +27,9 @@ class OpensearchClient:
         response = requests.get(url=query_url, headers=self.requests_headers, data=query)
         response = response.json()
 
-        if isinstance(response, dict):
-            result = response["hits"]["hits"]
+        if "aggregations" in response.keys():
+            return response
         elif isinstance(response, list):
-            result = response[0]["hits"]["hits"]
+            return response[0]["hits"]["hits"]
         else:
-            result = response
-
-        return result
+            return response["hits"]["hits"]
