@@ -1,14 +1,15 @@
 import json
 import os
 
-import boto3
+from boto3 import Session
+
+s3_region_name = os.getenv('AMAZON_REGION')
 
 
 class KinesisClient:
-    def __init__(self):
+    def __init__(self, aws_session: Session):
         # Initialise le client S3 avec le nom du bucket et les creds
-        self.kinesis_client = boto3.client("kinesis",
-                                           region_name=os.getenv('AWS_REGION'))
+        self.kinesis_client = aws_session.client("kinesis", region_name=s3_region_name)
         self.kinesis_stream_name = os.getenv('OCR_KINESIS_STREAM_NAME')
 
     def publish_kinesis_event(self, file_s3_key, event_payload):
