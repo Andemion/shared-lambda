@@ -2,7 +2,7 @@ import logging
 
 def get_logger(name=__name__):
     """
-    Retourne un logger configuré pour être utilisé dans les modules.
+    Retourne un Logger configuré pour être utilisé dans les modules.
     Le paramètre `name` permet d'afficher le nom du module appelant dans les logs.
     """
     logger = logging.getLogger(name)
