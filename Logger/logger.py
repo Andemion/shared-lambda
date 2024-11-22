@@ -1,4 +1,6 @@
 import logging
+import sys
+
 
 def get_logger(name=__name__):
     """
@@ -7,7 +9,7 @@ def get_logger(name=__name__):
     """
     logger = logging.getLogger(name)
     if not logger.hasHandlers():  # Évite d'ajouter plusieurs fois des handlers
-        handler = logging.StreamHandler()  # StreamHandler pour CloudWatch
+        handler = logging.StreamHandler(stream=sys.stdout)  # StreamHandler pour CloudWatch
         formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
         handler.setFormatter(formatter)
         logger.addHandler(handler)
