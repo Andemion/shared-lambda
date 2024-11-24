@@ -4,6 +4,8 @@ from botocore.exceptions import ClientError
 from service_opensearch import OpensearchClient
 from service_kinesis import KinesisClient
 from s3 import S3Client
+from service_lambda import LambdaClient
+
 
 def get_session():
     # Create a Session to authenticate calls
@@ -17,14 +19,23 @@ def get_session():
     else:
         # Otherwise, it is the lambda execution role that will carry permissions
         return boto3.session.Session()
+
+
 def get_secret_manager_client(session):
     return session.client(service_name='secretsmanager', region_name=os.getenv('AMAZON_REGION'))
+
 
 def get_kinesis_client(session):
     return KinesisClient(session)
 
+
 def get_open_search_client(session, es_index):
     return OpensearchClient(es_index)
 
+
 def get_s3_client(session):
     return S3Client(session)
+
+
+def get_lambda_client(session):
+    return LambdaClient(session)
