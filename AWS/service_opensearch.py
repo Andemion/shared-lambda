@@ -21,7 +21,12 @@ class OpensearchClient:
     def push_to_opensearch(self, dict_to_push):
         push_url = self.base_opensearch_url + "/_doc"
         response = requests.post(push_url, headers=self.requests_headers, data=json.dumps(dict_to_push))
-        print(f"OpenSearch push response: {json.dumps(response)}")
+        try:
+            # Si la réponse est au format JSON
+            print(f"OpenSearch push response: {response.status_code} - {response.json()}")
+        except ValueError:
+            # Si la réponse n'est pas du JSON valide
+            print(f"OpenSearch push response: {response.status_code} - {response.text}")
 
     def execute_opensearch_search_query(self, query):
         query_url = self.base_opensearch_url + "/_search"
