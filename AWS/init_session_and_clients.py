@@ -5,6 +5,7 @@ from shared.AWS.service_opensearch import OpensearchClient
 from shared.AWS.service_kinesis import KinesisClient
 from shared.AWS.s3 import S3Client
 from shared.AWS.service_lambda import LambdaClient
+from shared.AWS.textract import TextractClient
 
 
 def get_session():
@@ -31,6 +32,10 @@ def get_kinesis_client(session):
 
 def get_open_search_client(session, es_index):
     return OpensearchClient(es_index)
+
+
+def gt_textract_client(session):
+    return TextractClient(session)
 
 
 def get_s3_client(session):
