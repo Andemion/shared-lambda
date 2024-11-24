@@ -3,30 +3,13 @@
 # https://aws.amazon.com/developers/getting-started/python/
 import json
 import os
-
-import boto3
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError  # Import de ClientError
 
 
-def check_aws_secret(request_secret):
+def check_aws_secret(request_secret, client):
 
     secret_name = os.getenv('AWS_SECRETMANAGER_NAME')
     secret_key = os.getenv('AWS_SECRETMANAGER_KEY')
-    aws_region = os.getenv('AMAZON_REGION')
-
-    # Create a Session to authenticate calls
-    if os.getenv("LOCAL_ENVIRONMENT"):
-        # We use an Api-Key when code in run in development environment
-        session = boto3.session.Session(
-            aws_access_key_id=os.getenv('AWS_ACCESS_KEY_ID'),
-            aws_secret_access_key=os.getenv('AWS_SECRET_ACCESS_KEY'),
-            region_name=aws_region
-        )
-    else:
-        # Otherwise, it is the lambda execution role that will carry permissions
-        session = boto3.session.Session()
-
-    client = session.client(service_name='secretsmanager', region_name=aws_region)
 
     # In this sample we only handle the specific exceptions for the 'GetSecretValue' API.
     # See https://docs.aws.amazon.com/secretsmanager/latest/apireference/API_GetSecretValue.html
@@ -42,7 +25,7 @@ def check_aws_secret(request_secret):
 
             if secret_key in secret_response:
                 if secret_response[secret_key] == request_secret:
-                    return session
+                    return True
         return None
 
     except ClientError as e:
