@@ -34,7 +34,7 @@ def get_open_search_client(es_index):
     return OpensearchClient(es_index)
 
 
-def gt_textract_client(session):
+def get_textract_client(session):
     return TextractClient(session)
 
 
