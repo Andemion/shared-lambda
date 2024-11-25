@@ -26,7 +26,7 @@ def check_aws_secret(request_secret, client):
             if secret_key in secret_response:
                 if secret_response[secret_key] == request_secret:
                     return True
-        return None
+        return False
 
     except ClientError as e:
         if e.response['Error']['Code'] == 'DecryptionFailureException':
