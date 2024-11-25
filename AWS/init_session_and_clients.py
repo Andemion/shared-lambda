@@ -30,7 +30,7 @@ def get_kinesis_client(session):
     return KinesisClient(session)
 
 
-def get_open_search_client(session, es_index):
+def get_open_search_client(es_index):
     return OpensearchClient(es_index)
 
 
