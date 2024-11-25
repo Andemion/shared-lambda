@@ -36,7 +36,5 @@ class OpensearchClient:
 
         if "aggregations" in response.keys():
             return response
-        elif isinstance(response, list):
-            return response[0]["hits"]["hits"]
         else:
             return response["hits"]["hits"]
