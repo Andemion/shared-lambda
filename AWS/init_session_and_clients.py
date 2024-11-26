@@ -1,6 +1,6 @@
 import os
 import boto3
-from botocore.exceptions import ClientError
+
 from shared.AWS.service_opensearch import OpensearchClient
 from shared.AWS.service_kinesis import KinesisClient
 from shared.AWS.s3 import S3Client
