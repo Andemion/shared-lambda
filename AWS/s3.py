@@ -9,16 +9,19 @@ s3_region_name = os.getenv('AMAZON_REGION')
 
 
 class S3Client:
-    def __init__(self, aws_session: Session):
+    def __init__(self, aws_session: Session, logger):
         self.client = aws_session.client('s3', region_name=s3_region_name)
+        self.logger = logger
 
     def download_file_fs(self, bucket_name, file_key, local_dir):
         local_path = os.path.join(local_dir, file_key)
+        self.logger.info("download_file_fs : %s", file_key)
         self.client.download_file(bucket_name, file_key, local_path)
 
     def download_file_byte_buffer(self, bucket_name, file_key):
         # Télécharge un fichier depuis S3 et le garde en mémoire sous forme de BytesIO
         file_buffer = io.BytesIO()
+        self.logger.info("download_file_byte_buffer : %s", file_key)
         self.client.download_fileobj(bucket_name, file_key, file_buffer)
 
         # Remettre le curseur du buffer au début pour la lecture côté appelant
@@ -26,39 +29,40 @@ class S3Client:
 
         return file_buffer
 
-    def upload_image_to_s3(self, image_bytes, s3_bucket, file_name, image_ext="JPG", metadata=None, prefix=""):
+    def upload_image_to_s3(self, image_bytes, bucket_name, file_key, image_ext="JPG", metadata=None, prefix=""):
 
         s3_image_output_filename = ""
         if len(prefix) > 0:
             s3_image_output_filename = f"{prefix}/"
-        s3_image_output_filename = f"{s3_image_output_filename}{file_name}.{image_ext}"
+        s3_image_output_filename = f"{s3_image_output_filename}{file_key}.{image_ext}"
 
         self.client.put_object(
-            Bucket=s3_bucket,
+            Bucket=bucket_name,
             Key=s3_image_output_filename,
             Body=image_bytes,
             ContentType=f'image/{image_ext}',
             Metadata=metadata or {}  # Ajouter des métadonnées si présentes
         )
-        print(f"Image uploadée sur S3: s3://{s3_bucket}/{s3_image_output_filename}")
+        self.logger.info(f"Image uploadée sur S3: s3://{bucket_name}/{s3_image_output_filename}")
 
-    def create_presigned_url(self, bucket_name, object_name, expiration=3600):
+    def create_presigned_url(self, bucket_name, file_key, expiration=3600):
 
         try:
             response = self.client.generate_presigned_url('get_object',
                                                         Params={'Bucket': bucket_name,
-                                                                'Key': object_name},
+                                                                'Key': file_key},
                                                         ExpiresIn=expiration)
+            self.logger.info("create_presigned_url : %s", file_key)
         except ClientError as e:
-            logging.error(e)
+            logging.error(f"Error = {e}")
             return None
 
         return response
 
-    def download_pdf_from_s3(self, file_name, bucket_name, file_path):
+    def download_pdf_from_s3(self, file_key, bucket_name, file_path):
 
         with open(file_path, 'wb') as f:
-            self.client.download_fileobj(bucket_name, file_name, f)
+            self.client.download_fileobj(bucket_name, file_key, f)
             f.close()
-
+        self.logger.info("download_pdf_from_s3 : %s", file_key)
         return file_path
