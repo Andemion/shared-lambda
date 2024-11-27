@@ -58,11 +58,3 @@ class S3Client:
             return None
 
         return response
-
-    def download_pdf_from_s3(self, file_key, bucket_name, file_path):
-
-        with open(file_path, 'wb') as f:
-            self.client.download_fileobj(bucket_name, file_key, f)
-            f.close()
-        self.logger.info("download_pdf_from_s3 : %s", file_key)
-        return file_path
