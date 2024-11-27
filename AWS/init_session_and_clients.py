@@ -1,15 +1,17 @@
+import logging
 import os
+
 import boto3
-
-from shared.AWS.service_opensearch import OpensearchClient
-from shared.AWS.service_kinesis import KinesisClient
+from boto3 import Session
+from botocore.client import BaseClient
 from shared.AWS.s3 import S3Client
+from shared.AWS.service_kinesis import KinesisClient
 from shared.AWS.service_lambda import LambdaClient
+from shared.AWS.service_opensearch import OpensearchClient
 from shared.AWS.textract import TextractClient
-from shared.AWS.lambda_authentication import SECRETMANAGER
 
 
-def get_session(logger):
+def get_session(logger: logging.Logger) -> Session:
     # Create a Session to authenticate calls
     if os.getenv("LOCAL_ENVIRONMENT"):
         # We use an Api-Key when code in run in development environment
@@ -25,25 +27,25 @@ def get_session(logger):
         return boto3.session.Session()
 
 
-def get_secret_manager_client(session, logger):
-    return SECRETMANAGER(session, logger)
+def get_secret_manager_client(session: Session) -> BaseClient:
+    return session.client(service_name='secretsmanager', region_name=os.getenv('AMAZON_REGION'))
 
 
-def get_kinesis_client(session, logger):
+def get_kinesis_client(session: Session, logger: logging.Logger) -> KinesisClient:
     return KinesisClient(session, logger)
 
 
-def get_textract_client(session, logger):
+def get_textract_client(session: Session, logger: logging.Logger) -> TextractClient:
     return TextractClient(session, logger)
 
 
-def get_s3_client(session, logger):
+def get_s3_client(session: Session, logger: logging.Logger) -> S3Client:
     return S3Client(session, logger)
 
 
-def get_lambda_client(session, logger):
+def get_lambda_client(session: Session, logger: logging.Logger) -> LambdaClient:
     return LambdaClient(session, logger)
 
 
-def get_open_search_client(es_index, logger):
+def get_open_search_client(es_index: str, logger: logging.Logger) -> OpensearchClient:
     return OpensearchClient(es_index, logger)
