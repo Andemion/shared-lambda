@@ -36,34 +36,34 @@ def check_aws_secret(request_secret: str, client: BaseClient, logger: logging.Lo
 
             if secret_key in secret_response:
                 if secret_response[secret_key] == request_secret:
-                    logger.error(f'Secret key ok')
+                    logger.info(f'Secret key ok')
                     return True
 
-        return False
+            return False
 
     except ClientError as e:
         if e.response['Error']['Code'] == 'DecryptionFailureException':
             # Secrets Manager can't decrypt the protected secret text using the provided KMS key.
             # Deal with the exception here, and/or rethrow at your discretion.
-            logger.info("error = %s", e)
+            logger.error("SECRETMANAGER: error = %s", e)
             raise e
         elif e.response['Error']['Code'] == 'InternalServiceErrorException':
             # An error occurred on the server side.
             # Deal with the exception here, and/or rethrow at your discretion.
-            logger.info("error = %s", e)
+            logger.error("SECRETMANAGER: error = %s", e)
             raise e
         elif e.response['Error']['Code'] == 'InvalidParameterException':
             # You provided an invalid value for a parameter.
             # Deal with the exception here, and/or rethrow at your discretion.
-            logger.info("error = %s", e)
+            logger.error("SECRETMANAGER: error = %s", e)
             raise e
         elif e.response['Error']['Code'] == 'InvalidRequestException':
             # You provided a parameter value that is not valid for the current state of the resource.
             # Deal with the exception here, and/or rethrow at your discretion.
-            logger.info("error = %s", e)
+            logger.error("SECRETMANAGER: error = %s", e)
             raise e
         elif e.response['Error']['Code'] == 'ResourceNotFoundException':
             # We can't find the resource that you asked for.
             # Deal with the exception here, and/or rethrow at your discretion.
-            logger.info("error = %s", e)
+            logger.error("SECRETMANAGER: error = %s", e)
             raise e
