@@ -9,7 +9,7 @@ import requests
 class OpensearchClient:
     def __init__(self, index_name, logger):
         self.open_search_auth = os.getenv('OPEN_SEARCH_AUTH')
-        if index_name is None:
+        if index_name == "":
             index_name = os.getenv('OPEN_SEARCH_INDEX')
         self.base_opensearch_url = f"{os.getenv('OPEN_SEARCH_URL')}/{index_name}"
         self.requests_headers = {
@@ -20,6 +20,8 @@ class OpensearchClient:
 
     def push_to_opensearch(self, dict_to_push):
         push_url = self.base_opensearch_url + "/_doc"
+        print(f"OpenSearch push url: {push_url}")
+        print(f"OpenSearch push auth: {self.open_search_auth}")
         response = requests.post(push_url, headers=self.requests_headers, data=json.dumps(dict_to_push))
         if response.status_code != 200:
             raise Exception(f"Error from opensearch: {response.text}")
