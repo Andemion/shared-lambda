@@ -11,7 +11,7 @@ class TextractClient:
         self.logger = logger
 
     def request_2_textract(self, name, bucket_name):
-        self.logger.info(f'Requesting Textract for {name}')
+        self.logger.info(f'Requesting Textract for {name} on bucket {bucket_name}')
         response = self.client.analyze_document(
             Document={
                 'S3Object': {

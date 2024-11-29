@@ -22,14 +22,15 @@ class OpensearchClient:
         push_url = self.base_opensearch_url + "/_doc"
         print(f"OpenSearch push url: {push_url}")
         print(f"OpenSearch push auth: {self.open_search_auth}")
+
         response = requests.post(push_url, headers=self.requests_headers, data=json.dumps(dict_to_push))
         if response.status_code != 200:
-            raise Exception(f"Error from opensearch: {response.text}")
+            raise Exception(f"OpenSearch error response status {response.status_code}. Error : {response.text}")
 
-        self.logger.info(f"OpenSearch pushed json: {response.status_code}")
+        self.logger.info(f"OpenSearch response code : {response.status_code}")
 
     def execute_opensearch_search_query(self, query):
-        self.logger.info(f"Calling OpenSearch")
+        self.logger.info(f"Sending search query to OpenSearch : {json.dumps(query)}")
 
         query_url = self.base_opensearch_url + "/_search"
         query = json.dumps(query)

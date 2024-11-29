@@ -15,13 +15,13 @@ class S3Client:
 
     def download_file_fs(self, bucket_name, file_key, local_dir):
         local_path = os.path.join(local_dir, file_key)
-        self.logger.info("download_file_fs : %s", file_key)
+        self.logger.info(f"Downloading from s3 : bucket_name={bucket_name}, key={file_key}")
         self.client.download_file(bucket_name, file_key, local_path)
 
     def download_file_byte_buffer(self, bucket_name, file_key):
         # Télécharge un fichier depuis S3 et le garde en mémoire sous forme de BytesIO
         file_buffer = io.BytesIO()
-        self.logger.info("download_file_byte_buffer : %s", file_key)
+        self.logger.info(f"Downloading from s3 : bucket_name={bucket_name}, key={file_key}")
         self.client.download_fileobj(bucket_name, file_key, file_buffer)
 
         # Remettre le curseur du buffer au début pour la lecture côté appelant
@@ -36,6 +36,7 @@ class S3Client:
             s3_image_output_filename = f"{prefix}/"
         s3_image_output_filename = f"{s3_image_output_filename}{file_key}.{image_ext}"
 
+        self.logger.info(f"Uploading on s3 : bucket_name={bucket_name}, key={s3_image_output_filename}")
         self.client.put_object(
             Bucket=bucket_name,
             Key=s3_image_output_filename,
@@ -43,7 +44,6 @@ class S3Client:
             ContentType=f'image/{image_ext}',
             Metadata=metadata or {}  # Ajouter des métadonnées si présentes
         )
-        self.logger.info(f"Image uploadée sur S3: s3://{bucket_name}/{s3_image_output_filename}")
 
     def create_presigned_url(self, bucket_name, file_key, expiration=3600):
 

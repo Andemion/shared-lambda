@@ -14,7 +14,7 @@ class KinesisClient:
         self.logger = logger
 
     def publish_kinesis_event(self, file_s3_key, event_payload):
-        self.logger.info("publish_kinesis_event")
+        self.logger.info(f"Publishing on Kinesis strem : {json.dumps(event_payload)}")
         self.kinesis_client.put_record(
             StreamName=self.kinesis_stream_name,
             Data=json.dumps(event_payload),

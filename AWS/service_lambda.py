@@ -29,10 +29,10 @@ class LambdaClient:
         :param invocation_type: Can be within 'Event'|'RequestResponse'|'DryRun'. 'Event' is fire and forget,
                'RequestResponse' is classical invoke and await response, I don't know what 'DryRun' does yet.
         """
+        self.logger.info(f"Invoking {lambda_function_name} in {invocation_type} mode with {event_payload} as event.")
         self.lambda_client.invoke(
             FunctionName=lambda_function_name,
             InvocationType=invocation_type,
             Payload=json.dumps(event_payload)
         )
 
-        self.logger.info(f"Invocation asynchrone de {lambda_function_name}.")
