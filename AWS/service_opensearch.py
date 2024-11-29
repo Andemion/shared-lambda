@@ -20,6 +20,7 @@ class OpensearchClient:
 
     def push_to_opensearch(self, dict_to_push):
         push_url = self.base_opensearch_url + "/_doc"
+        print(f"OpenSearch push url: {push_url}")
         print(f"OpenSearch push auth: {self.open_search_auth}")
         response = requests.post(push_url, headers=self.requests_headers, data=json.dumps(dict_to_push))
         try:
