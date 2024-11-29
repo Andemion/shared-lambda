@@ -3,7 +3,7 @@ import os
 import json
 
 
-def call_2_gpt(question, text, function, second_call=False, prompt_return="", retour=""):
+def call_2_gpt(logger, question, text, function, second_call=False, prompt_return="", retour=""):
 
     prompt = question + text
 
@@ -19,6 +19,9 @@ def call_2_gpt(question, text, function, second_call=False, prompt_return="", re
     openai.organization = os.getenv('OPENAI_ORGANIZATION')
     openai.api_key = os.getenv('OPENAI_API_KEY')
     openai.models.list()
+
+    logger.info(f"Calling ChatGPT")
+
     response = openai.chat.completions.create(
         model=os.getenv('OPENAI_MODEL', 'gpt-4o'),
         response_format={"type": "json_object"},
@@ -31,14 +34,14 @@ def call_2_gpt(question, text, function, second_call=False, prompt_return="", re
             try:
                 return json.loads(response.choices[0].message.function_call.arguments)
             except:
-                print("impossible to serialize the GPT response.choices[0].message.function_call.arguments ")
+                logger.info("impossible to serialize the GPT response.choices[0].message.function_call.arguments ")
                 return {}
 
     elif response.choices[0].message.content is not None:
         try:
             return json.loads(response.choices[0].message.content)
         except:
-            print("impossible to serialize the GPT response.choices[0].message.content ")
+            logger.info("impossible to serialize the GPT response.choices[0].message.content ")
             return {}
     else:
         return {}

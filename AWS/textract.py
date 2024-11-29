@@ -6,11 +6,12 @@ s3_region_name = os.getenv('AMAZON_REGION')
 
 
 class TextractClient:
-    def __init__(self, aws_session: Session):
+    def __init__(self, aws_session: Session, logger):
         self.client = aws_session.client('textract', region_name=s3_region_name)
+        self.logger = logger
 
     def request_2_textract(self, name, bucket_name):
-
+        self.logger.info(f'Requesting Textract for {name}')
         response = self.client.analyze_document(
             Document={
                 'S3Object': {
