@@ -9,16 +9,30 @@ s3_region_name = os.getenv('AMAZON_REGION')
 
 
 class S3Client:
-    def __init__(self, aws_session: Session, logger):
+    def __init__(self, aws_session: Session, logger: logging.Logger):
         self.client = aws_session.client('s3', region_name=s3_region_name)
         self.logger = logger
 
-    def download_file_fs(self, bucket_name, file_key, local_dir):
+    def download_file_fs(self, bucket_name: str, file_key: str, local_dir: str) -> None:
+        """
+        Downloads file from given bucket_name and file_key to local_dir
+
+        :param bucket_name: S3 bucket name to download from
+        :param file_key: S3 file key to download
+        :param local_dir: destination directory (WARNING : no directory existence check)
+        """
         local_path = os.path.join(local_dir, file_key)
         self.logger.info(f"Downloading from s3 : bucket_name={bucket_name}, key={file_key}")
         self.client.download_file(bucket_name, file_key, local_path)
 
-    def download_file_byte_buffer(self, bucket_name, file_key):
+    def download_file_byte_buffer(self, bucket_name: str, file_key: str) -> io.BytesIO:
+        """
+        Downloads file from given bucket_name and file_key to bytes stream in memory
+
+        :param bucket_name: S3 bucket name to download from
+        :param file_key: S3 file key to download
+        :return: bytes stream containing file contents
+        """
         # Télécharge un fichier depuis S3 et le garde en mémoire sous forme de BytesIO
         file_buffer = io.BytesIO()
         self.logger.info(f"Downloading from s3 : bucket_name={bucket_name}, key={file_key}")
