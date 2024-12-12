@@ -20,11 +20,9 @@ class OpensearchClient:
 
     def push_to_opensearch(self, dict_to_push):
         push_url = self.base_opensearch_url + "/_doc"
-        print(f"OpenSearch push url: {push_url}")
-        print(f"OpenSearch push auth: {self.open_search_auth}")
 
         response = requests.post(push_url, headers=self.requests_headers, data=json.dumps(dict_to_push))
-        if response.status_code != 200:
+        if response.status_code != 200 and response.status_code != 201:
             raise Exception(f"OpenSearch error response status {response.status_code}. Error : {response.text}")
 
         self.logger.info(f"OpenSearch response code : {response.status_code}")
