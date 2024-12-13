@@ -13,6 +13,17 @@ class S3Client:
         self.client = aws_session.client('s3', region_name=s3_region_name)
         self.logger = logger
 
+
+    def get_file_metadata(self, bucket_name: str, file_key: str) -> dict:
+        """
+        Gets file metadata from S3 bucket and returns them in a dictionary
+
+        :param bucket_name: S3 bucket name to query
+        :param file_key: S3 file key whose metadata is to be retrieved
+        """
+        metadata = self.client.head_object(Bucket=bucket_name, Key=file_key)
+        return metadata
+
     def download_file_fs(self, bucket_name: str, file_key: str, local_dir: str) -> None:
         """
         Downloads file from given bucket_name and file_key to local_dir
