@@ -9,12 +9,12 @@ from botocore.exceptions import ClientError  # Import de ClientError
 from botocore.client import BaseClient
 
 
-def check_aws_secret(request_secret: str, client: BaseClient, logger: logging.Logger) -> bool:
+def check_aws_secret(request_secret: str, secret_manager_client: BaseClient, logger: logging.Logger) -> bool:
     """
     Check an Api Key to authenticate access.
 
     :param request_secret: api key needing to be verified
-    :param client: secret_manager client used to verify the key
+    :param secret_manager_client: secret manager client used to verify the key
     :param logger: upper scope logger to use in order to keep logging consistent
     :return: a boolean indicating whether the key is valid
     """
@@ -27,7 +27,7 @@ def check_aws_secret(request_secret: str, client: BaseClient, logger: logging.Lo
     # We rethrow the exception by default
 
     try:
-        get_secret_value_response = client.get_secret_value(
+        get_secret_value_response = secret_manager_client.get_secret_value(
             SecretId=secret_name
         )
 
