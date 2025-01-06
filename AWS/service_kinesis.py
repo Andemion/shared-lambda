@@ -29,8 +29,10 @@ class KinesisClient:
         """
         parsed_payload = json.dumps(event_payload)
         self.logger.info(f"Publishing on Kinesis stream : {parsed_payload}")
-        self.kinesis_client.put_record(
+        push_response = self.kinesis_client.put_record(
             StreamName=self.kinesis_stream_name,
             Data=parsed_payload,
             PartitionKey=stream_partition_key
         )
+        self.logger.info(f"Stream response: {push_response}")
+        return push_response
