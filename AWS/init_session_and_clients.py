@@ -9,6 +9,7 @@ from shared.AWS.service_kinesis import KinesisClient
 from shared.AWS.service_lambda import LambdaClient
 from shared.AWS.service_opensearch import OpensearchClient
 from shared.AWS.textract import TextractClient
+from shared.AWS.service_sqs import SQSClient
 
 
 def get_session(logger: logging.Logger) -> Session:
@@ -34,6 +35,8 @@ def get_secret_manager_client(session: Session) -> BaseClient:
 def get_kinesis_client(session: Session, logger: logging.Logger) -> KinesisClient:
     return KinesisClient(session, logger)
 
+def get_sqs_client(session: Session, logger: logging.Logger) -> SQSClient:
+    return SQSClient(session, logger)
 
 def get_textract_client(session: Session, logger: logging.Logger) -> TextractClient:
     return TextractClient(session, logger)
