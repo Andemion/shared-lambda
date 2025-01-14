@@ -3,6 +3,7 @@ import json
 
 from mistralai import Mistral
 
+
 def call_2_mistral(logger, question, text, function, second_call=False, prompt_return="", retour=""):
 
     prompt = question + text
