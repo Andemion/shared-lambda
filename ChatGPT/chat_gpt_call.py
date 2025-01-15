@@ -20,7 +20,8 @@ def call_2_gpt(logger, question, text, function, second_call=False, prompt_retur
     openai.api_key = os.getenv('OPENAI_API_KEY')
     openai.models.list()
 
-    logger.info(f"Calling ChatGPT")
+    function_name = function[0]["name"]
+    logger.info(f"Calling ChatGPT for {function_name}")
 
     response = openai.chat.completions.create(
         model=os.getenv('OPENAI_MODEL', 'gpt-4o'),
