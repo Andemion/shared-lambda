@@ -6,7 +6,7 @@ from botocore.exceptions import ClientError
 from boto3 import Session
 
 class SQSClient:
-    def __init__(self, aws_session: Session, logger: logging.Logger):
+    def __init__(self, aws_session: Session, queue_url: str, logger: logging.Logger):
         """
         Initialise le client SQS.
 
@@ -14,16 +14,14 @@ class SQSClient:
         :param logger: Logger pour consigner les événements.
         """
         region = os.getenv('AMAZON_REGION')
-        queue_url = os.getenv('SQS_QUEUE_URL')
 
         if not region or not queue_url:
-            raise ValueError("Les variables d'environnement 'AMAZON_REGION' et 'SQS_QUEUE_URL' doivent être définies.")
+            raise ValueError("La variable d'environnement 'AMAZON_REGION' doit être définie.")
 
         self.sqs_client = aws_session.client("sqs", region_name=region)
-        self.queue_url = queue_url
         self.logger = logger
 
-    def receive_message(self) -> Optional[Dict[str, Any]]:
+    def receive_message(self, queue_url: str) -> Optional[Dict[str, Any]]:
         """
         Récupère un message de la file SQS.
 
@@ -32,7 +30,7 @@ class SQSClient:
         self.logger.info("Tentative de lecture d'un message dans la file SQS.")
         try:
             response = self.sqs_client.receive_message(
-                QueueUrl=self.queue_url,
+                QueueUrl=queue_url,
                 MaxNumberOfMessages=1,  # Dépile un seul message à la fois
                 WaitTimeSeconds=0  # Pas d'attente
             )
@@ -46,7 +44,26 @@ class SQSClient:
             self.logger.error(f"Erreur lors de la lecture de la file SQS : {e}")
             return None
 
-    def delete_message(self, message: Dict[str, Any]) -> bool:
+    def send_message(self, queue_url: str, message_body: Dict[str, Any]) -> bool:
+        """
+            Envoie un message à la file SQS.
+
+            :param message_body: Le contenu du message à envoyer (dictionnaire Python).
+            :return: True si le message a été envoyé avec succès, False sinon.
+            """
+        self.logger.info(f"Tentative d'envoi d'un message à la file SQS : {message_body}")
+        try:
+            response = self.sqs_client.send_message(
+                QueueUrl=queue_url,
+                MessageBody=json.dumps(message_body)  # Le corps du message doit être une chaîne JSON
+            )
+            self.logger.info(f"Message envoyé avec succès. ID du message : {response.get('MessageId')}")
+            return True
+        except ClientError as e:
+            self.logger.error(f"Erreur lors de l'envoi du message SQS : {e}")
+            return False
+
+    def delete_message(self, queue_url: str, message: Dict[str, Any]) -> bool:
         """
         Supprime un message de la file SQS.
 
@@ -55,7 +72,7 @@ class SQSClient:
         """
         try:
             self.sqs_client.delete_message(
-                QueueUrl=self.queue_url,
+                QueueUrl=queue_url,
                 ReceiptHandle=message['ReceiptHandle']
             )
             self.logger.info("Message supprimé avec succès de la file.")
