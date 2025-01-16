@@ -6,7 +6,7 @@ from botocore.exceptions import ClientError
 from boto3 import Session
 
 class SQSClient:
-    def __init__(self, aws_session: Session, queue_url: str, logger: logging.Logger):
+    def __init__(self, aws_session: Session, logger: logging.Logger):
         """
         Initialise le client SQS.
 
@@ -15,7 +15,7 @@ class SQSClient:
         """
         region = os.getenv('AMAZON_REGION')
 
-        if not region or not queue_url:
+        if not region :
             raise ValueError("La variable d'environnement 'AMAZON_REGION' doit être définie.")
 
         self.sqs_client = aws_session.client("sqs", region_name=region)
