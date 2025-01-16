@@ -10,8 +10,6 @@ RUN conda install -n base -c conda-forge python=3.12
 # Installer les autres dépendances
 RUN conda install -n base -c conda-forge boto3 botocore pyopenssl python-dotenv
 
-RUN conda install -n base -c conda-forge openai
-
 RUN pip install awslambdaric
 
 COPY dockers/environment.yml /tmp/environment.yml
