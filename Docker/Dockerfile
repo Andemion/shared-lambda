@@ -8,7 +8,7 @@ SHELL ["/bin/bash", "--login", "-c"]
 RUN conda install -n base -c conda-forge python=3.12
 
 # Installer les autres dépendances
-RUN conda install -n base -c conda-forge boto3 botocore pyopenssl python-dotenv
+RUN conda install -n base -c conda-forge boto3 botocore pyopenssl python-dotenv openai
 
 RUN pip install awslambdaric
 
