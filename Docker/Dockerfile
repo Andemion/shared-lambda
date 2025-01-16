@@ -6,7 +6,7 @@ SHELL ["/bin/bash", "--login", "-c"]
 
 COPY dockers/environment.yml .
 
-RUN mamba env update --name base --file environment.yml
+RUN mamba env update --name base --file environment.yml --jobs 2
 
 SHELL ["mamba", "run", "-n", "base", "/bin/bash", "-c"]
 COPY .. .
