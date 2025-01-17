@@ -28,30 +28,53 @@ class OpensearchClient:
     SEARCH_ENDPOINT = "/_search"
     UPDATE_ENDPOINT = "/_update"
 
-    def __init__(self, index_name, logger):
+    def __init__(self, index_name=None, logger=None):
+        """
+        Initialise une instance du client OpenSearch.
+
+        :param index_name: Le nom de l'index (optionnel, peut être ajouté plus tard).
+        :param logger: L'instance de logger pour enregistrer les logs.
+        """
         self.logger = logger
         self.open_search_auth = os.getenv('OPEN_SEARCH_AUTH')
 
         if not self.open_search_auth:
             raise OpenSearchAuthenticationError("OpenSearch authentication token not found.")
 
-        self.index_name = self._initialize_index(index_name)
-        self.base_opensearch_url = f"{os.getenv('OPEN_SEARCH_URL')}/{self.index_name}"
+        # Initialiser le nom de l'index s'il est fourni, sinon différer cette attribution
+        self.index_name = index_name
+        self.base_opensearch_url = None
+        if self.index_name:
+            self._initialize_base_url()
+
         self.headers = {
             'Authorization': f'Basic {self.open_search_auth}',
             'Content-Type': 'application/json',
         }
 
-    def _initialize_index(self, index_name):
-        """Initialize index name with environment fallback."""
+    def _initialize_base_url(self):
+        """Initialise l'URL de base pour l'index si `index_name` est défini."""
+        if not self.index_name:
+            raise ValueError("Index name must be defined before using OpenSearch client.")
+        self.base_opensearch_url = f"{os.getenv('OPEN_SEARCH_URL')}/{self.index_name}"
+
+    def set_index_name(self, index_name):
+        """
+        Définit ou change le nom de l'index après l'initialisation.
+
+        :param index_name: Le nom de l'index à définir.
+        """
         if not index_name:
-            index_name = os.getenv('OPEN_SEARCH_INDEX')
-        if not index_name:
-            raise ValueError("No index name provided or found in the environment.")
-        return index_name
+            raise ValueError("Index name cannot be empty.")
+        self.index_name = index_name
+        self._initialize_base_url()
+        if self.logger:
+            self.logger.info(f"Index name set to: {self.index_name}")
 
     def _send_request(self, method, endpoint, data=None):
         """Generic method to send HTTP requests and handle responses."""
+        if not self.index_name or not self.base_opensearch_url:
+            raise ValueError("Index name must be defined before making requests.")
         url = self.base_opensearch_url + endpoint
         try:
             response = requests.request(method, url, headers=self.headers, data=json.dumps(data) if data else None)
