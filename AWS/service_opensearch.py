@@ -1,41 +1,132 @@
-# from opensearchpy import OpenSearch, RequestsHttpConnection
-# from requests_aws4auth import AWS4Auth
-# import boto3
-import json
 import os
+import json
 import requests
 
 
+class OpenSearchException(Exception):
+    """Base exception for OpenSearch-related errors."""
+    pass
+
+
+class OpenSearchConnectionError(OpenSearchException):
+    """Exception for connection-related issues."""
+    pass
+
+
+class OpenSearchAuthenticationError(OpenSearchException):
+    """Exception for authentication-related issues."""
+    pass
+
+
+class OpenSearchRequestError(OpenSearchException):
+    """Exception for request/response-related errors."""
+    pass
+
+
 class OpensearchClient:
+    DOC_ENDPOINT = "/_doc"
+    SEARCH_ENDPOINT = "/_search"
+    UPDATE_ENDPOINT = "/_update"
+
     def __init__(self, index_name, logger):
-        self.open_search_auth = os.getenv('OPEN_SEARCH_AUTH')
-        if index_name == "":
-            index_name = os.getenv('OPEN_SEARCH_INDEX')
-        self.base_opensearch_url = f"{os.getenv('OPEN_SEARCH_URL')}/{index_name}"
-        self.requests_headers = {
-            'Authorization': 'Basic ' + self.open_search_auth,
-            'Content-Type': 'application/json'
-        }
         self.logger = logger
+        self.open_search_auth = os.getenv('OPEN_SEARCH_AUTH')
 
-    def push_to_opensearch(self, dict_to_push):
-        push_url = self.base_opensearch_url + "/_doc"
+        if not self.open_search_auth:
+            raise OpenSearchAuthenticationError("OpenSearch authentication token not found.")
 
-        response = requests.post(push_url, headers=self.requests_headers, data=json.dumps(dict_to_push))
-        if response.status_code != 200 and response.status_code != 201:
-            raise Exception(f"OpenSearch error response status {response.status_code}. Error : {response.text}")
+        self.index_name = self._initialize_index(index_name)
+        self.base_opensearch_url = f"{os.getenv('OPEN_SEARCH_URL')}/{self.index_name}"
+        self.headers = {
+            'Authorization': f'Basic {self.open_search_auth}',
+            'Content-Type': 'application/json',
+        }
 
-        self.logger.info(f"OpenSearch response code : {response.status_code}")
+    def _initialize_index(self, index_name):
+        """Initialize index name with environment fallback."""
+        if not index_name:
+            index_name = os.getenv('OPEN_SEARCH_INDEX')
+        if not index_name:
+            raise ValueError("No index name provided or found in the environment.")
+        return index_name
 
-    def execute_opensearch_search_query(self, query):
-        self.logger.info(f"Sending search query to OpenSearch : {json.dumps(query)}")
+    def _send_request(self, method, endpoint, data=None):
+        """Generic method to send HTTP requests and handle responses."""
+        url = self.base_opensearch_url + endpoint
+        try:
+            response = requests.request(method, url, headers=self.headers, data=json.dumps(data) if data else None)
 
-        query_url = self.base_opensearch_url + "/_search"
-        query = json.dumps(query)
-        response = requests.get(url=query_url, headers=self.requests_headers, data=query)
-        response = response.json()
+            # Log request details for debugging
+            self.logger.info(f"Sending {method} request to {url} with data: {data}")
 
-        if "aggregations" in response.keys():
-            return response
-        else:
-            return response["hits"]["hits"]
+            # Raise an exception on HTTP error responses
+            if response.status_code == 401:
+                raise OpenSearchAuthenticationError(f"Authentication failed: {response.text}")
+            if response.status_code == 403:
+                raise OpenSearchRequestError(f"Permission denied: {response.text}")
+            if response.status_code >= 500:
+                raise OpenSearchConnectionError(f"OpenSearch server error: {response.text}")
+            if response.status_code >= 400:
+                raise OpenSearchRequestError(f"Client error: {response.text}")
+
+            self.logger.info(f"Request to {url} succeeded with status code {response.status_code}.")
+            return response.json() if response.content else {}
+
+        except requests.exceptions.Timeout as e:
+            self.logger.error(f"Timeout error during request to {url}: {str(e)}")
+            raise OpenSearchConnectionError(f"Timeout error during connection to OpenSearch: {str(e)}")
+        except requests.exceptions.ConnectionError as e:
+            self.logger.error(f"Connection error during request to {url}: {str(e)}")
+            raise OpenSearchConnectionError(f"Connection error during request to OpenSearch: {str(e)}")
+        except requests.exceptions.RequestException as e:
+            self.logger.error(f"Request failed to {url}: {str(e)}")
+            raise OpenSearchRequestError(f"Unexpected request error: {str(e)}")
+
+    def push_document(self, document):
+        """Add a document to the OpenSearch index."""
+        if not document:
+            raise ValueError("Document to push cannot be empty.")
+        try:
+            self._send_request("POST", self.DOC_ENDPOINT, document)
+        except OpenSearchException as e:
+            self.logger.error(f"Failed to push document: {str(e)}")
+            raise
+
+    def search_documents(self, query):
+        """Search for documents in the OpenSearch index."""
+        if not query:
+            raise ValueError("Search query cannot be empty.")
+        try:
+            return self._send_request("GET", self.SEARCH_ENDPOINT, query)
+        except OpenSearchException as e:
+            self.logger.error(f"Failed to search documents: {str(e)}")
+            raise
+
+    def upsert_document(self, document, _id):
+        """Upsert a document in the OpenSearch index using the provided ID."""
+        if not document:
+            raise ValueError("Document to upsert cannot be empty.")
+        if not _id:
+            raise ValueError("Document ID cannot be empty.")
+        try:
+            url = f"{self.UPDATE_ENDPOINT}/{_id}"
+            script_source = """
+                if (ctx.op == 'create') {
+                    ctx._source.documentIdToFilterMax = 0;
+                }
+            """
+            for key in document:
+                script_source += f"ctx._source.{key} = params.{key};\n"
+
+            body = {
+                "scripted_upsert": True,
+                "script": {
+                    "source": script_source,
+                    "params": document,
+                },
+                "upsert": document,
+            }
+            self._send_request("POST", url, body)
+        except OpenSearchException as e:
+            self.logger.error(f"Failed to upsert document {_id}: {str(e)}")
+            raise
