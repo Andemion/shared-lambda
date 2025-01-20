@@ -35,7 +35,9 @@ class OpensearchClient:
         response = requests.get(url=query_url, headers=self.requests_headers, data=query)
         response = response.json()
 
-        if "aggregations" in response.keys():
+        if "error" in response:
+            return {"error": True, "message": response["error"]["root_cause"]}
+        elif "aggregations" in response.keys():
             return response
         else:
             return response["hits"]["hits"]
