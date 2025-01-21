@@ -52,10 +52,15 @@ class SQSClient:
             :return: True si le message a été envoyé avec succès, False sinon.
             """
         self.logger.info(f"Tentative d'envoi d'un message à la file SQS : {message_body}")
+        # Vérifier si message_body est déjà une chaîne JSON ou non
+        if isinstance(message_body, str):
+            serialized_body = message_body  # Ne pas sérialiser si c'est déjà une chaîne JSON
+        else:
+            serialized_body = json.dumps(message_body)  # Sérialiser si c'est un dict
         try:
             response = self.sqs_client.send_message(
                 QueueUrl=queue_url,
-                MessageBody=json.dumps(message_body)  # Le corps du message doit être une chaîne JSON
+                MessageBody=serialized_body  # Le corps du message doit être une chaîne JSON
             )
             self.logger.info(f"Message envoyé avec succès. ID du message : {response.get('MessageId')}")
             return True
