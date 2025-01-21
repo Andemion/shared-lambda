@@ -44,26 +44,38 @@ class SQSClient:
             self.logger.error(f"Erreur lors de la lecture de la file SQS : {e}")
             return None
 
-    def send_message(self, queue_url: str, message_body: Dict[str, Any]) -> bool:
+    def send_message(self, queue_url: str, message_body: Any) -> bool:
         """
-            Envoie un message à la file SQS.
+        Envoie un message à la file SQS.
 
-            :param message_body: Le contenu du message à envoyer (dictionnaire Python).
-            :return: True si le message a été envoyé avec succès, False sinon.
-            """
+        :param queue_url: URL de la file SQS.
+        :param message_body: Le contenu du message (une chaîne JSON ou un dictionnaire Python).
+        :return: True si le message a été bien envoyé, False sinon.
+        """
         self.logger.info(f"Tentative d'envoi d'un message à la file SQS : {message_body}")
-        # Vérifier si message_body est déjà une chaîne JSON ou non
-        if isinstance(message_body, str):
-            serialized_body = message_body  # Ne pas sérialiser si c'est déjà une chaîne JSON
-        else:
-            serialized_body = json.dumps(message_body)  # Sérialiser si c'est un dict
         try:
+            # Si message_body est un dictionnaire, le sérialiser en JSON une fois
+            if isinstance(message_body, dict):
+                serialized_body = json.dumps(message_body)
+            elif isinstance(message_body, str):
+                # Vérifier si message_body est déjà une chaîne JSON valide
+                try:
+                    json.loads(message_body)  # Vérifie si c'est une chaîne JSON valide
+                    serialized_body = message_body  # Pas de sérialisation supplémentaire
+                except json.JSONDecodeError:
+                    raise ValueError("message_body est une chaîne non valide en JSON")
+            else:
+                raise TypeError("message_body doit être un dictionnaire ou une chaîne JSON valide")
+
             response = self.sqs_client.send_message(
                 QueueUrl=queue_url,
-                MessageBody=serialized_body  # Le corps du message doit être une chaîne JSON
+                MessageBody=serialized_body
             )
-            self.logger.info(f"Message envoyé avec succès. ID du message : {response.get('MessageId')}")
+            self.logger.info(f"Message envoyé avec succès. ID : {response.get('MessageId')}")
             return True
+        except (ValueError, TypeError) as e:
+            self.logger.error(f"Erreur dans le format de message_body : {e}")
+            return False
         except ClientError as e:
             self.logger.error(f"Erreur lors de l'envoi du message SQS : {e}")
             return False
