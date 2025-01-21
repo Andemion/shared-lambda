@@ -58,10 +58,9 @@ class SQSClient:
             if isinstance(message_body, dict):
                 serialized_body = json.dumps(message_body)
             elif isinstance(message_body, str):
-                # Vérifier si message_body est déjà une chaîne JSON valide
+                # Normaliser pour éviter une double sérialisation en aval
                 try:
-                    json.loads(message_body)  # Vérifie si c'est une chaîne JSON valide
-                    serialized_body = message_body  # Pas de sérialisation supplémentaire
+                    serialized_body = json.dumps(json.loads(message_body))  # Convertit en chaîne JSON normalisée
                 except json.JSONDecodeError:
                     raise ValueError("message_body est une chaîne non valide en JSON")
             else:
