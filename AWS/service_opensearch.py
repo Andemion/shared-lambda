@@ -58,7 +58,7 @@ class OpensearchClient:
             meta_data = {
                 "index": {
                     "_index": self.index_name,
-                    "_id": f"id:{doc['id']}_tenantId:{doc['tenantId']}"  # Construire l'ID personnalisé
+                    "_id": f"{doc['custom_id']}"  # Construire l'ID personnalisé
                 }
             }
             # Ajouter chaque action et document au bulk payload
