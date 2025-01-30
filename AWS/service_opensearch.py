@@ -58,9 +58,13 @@ class OpensearchClient:
             meta_data = {
                 "index": {
                     "_index": self.index_name,
-                    "_id": f"{doc['custom_id']}"  # Construire l'ID personnalisé
                 }
             }
+
+            # Si un ID personnalisé est fourni, l'ajouter aux métadonnées
+            if 'custom_id' in doc:
+                meta_data["index"]["_id"] = doc['custom_id']
+
             # Ajouter chaque action et document au bulk payload
             bulk_operations += json.dumps(meta_data) + "\n"  # Métadonnées
             bulk_operations += json.dumps(doc) + "\n"  # Document réel
