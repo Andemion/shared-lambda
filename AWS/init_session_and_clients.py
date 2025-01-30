@@ -27,10 +27,6 @@ def get_session(logger: logging.Logger) -> Session:
         # Otherwise, it is the lambda execution role that will carry permissions
         return boto3.session.Session()
 
-def enable_dns_cache(session: Session):
-    resolver = session.get_config_variable('dns_resolver')
-    resolver.cache = True
-
 def get_secret_manager_client(session: Session) -> BaseClient:
     return session.client(service_name='secretsmanager', region_name=os.getenv('AMAZON_REGION'))
 
