@@ -1,6 +1,3 @@
-# from opensearchpy import OpenSearch, RequestsHttpConnection
-# from requests_aws4auth import AWS4Auth
-# import boto3
 import json
 import os
 import requests
@@ -42,6 +39,15 @@ class OpensearchClient:
             return response
         else:
             return response["hits"]["hits"]
+
+    def execute_opensearch_query_by_url(self, url):
+        self.logger.info(f"Sending search query to OpenSearch : {json.dumps(url)}")
+
+        query_url = self.base_opensearch_url + url
+        response = requests.get(url=query_url, headers=self.requests_headers,)
+        response = response.json()
+
+        return response
 
     def bulk_index_documents(self, documents):
         """
