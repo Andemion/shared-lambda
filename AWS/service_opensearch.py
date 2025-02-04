@@ -47,6 +47,14 @@ class OpensearchClient:
         response = requests.get(url=query_url, headers=self.requests_headers,)
         response = response.json()
 
+        if "error" in response:
+            self.logger.error(f"Error in Elasticsearch with url : {url}")
+            response = {"error": True, "message": response["error"]}
+
+        if not response["found"]:
+            self.logger.error(f"No data found in Elasticsearch with url : {url}")
+            response = {"error": True, "message": f"No data found in Elasticsearch with url : {url}"}
+
         return response
 
     def bulk_index_documents(self, documents):
