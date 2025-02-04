@@ -41,9 +41,9 @@ class OpensearchClient:
             return response["hits"]["hits"]
 
     def execute_opensearch_query_by_url(self, url):
-        self.logger.info(f"Sending search query to OpenSearch : {json.dumps(url)}")
+        query_url = self.open_search_auth + url
+        self.logger.info(f"Sending search url to OpenSearch : {json.dumps(query_url)}")
 
-        query_url = self.base_opensearch_url + url
         response = requests.get(url=query_url, headers=self.requests_headers,)
         response = response.json()
 
