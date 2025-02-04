@@ -1,6 +1,3 @@
-# from opensearchpy import OpenSearch, RequestsHttpConnection
-# from requests_aws4auth import AWS4Auth
-# import boto3
 import json
 import os
 import requests
@@ -12,6 +9,7 @@ class OpensearchClient:
         if index_name == "":
             index_name = os.getenv('OPEN_SEARCH_INDEX')
         self.index_name = index_name
+        self.opensearch_url = f"{os.getenv('OPEN_SEARCH_URL')}"
         self.base_opensearch_url = f"{os.getenv('OPEN_SEARCH_URL')}/{index_name}"
         self.requests_headers = {
             'Authorization': 'Basic ' + self.open_search_auth,
@@ -42,6 +40,23 @@ class OpensearchClient:
             return response
         else:
             return response["hits"]["hits"]
+
+    def execute_opensearch_query_by_url(self, url):
+        query_url = self.opensearch_url + url
+        self.logger.info(f"Sending search url to OpenSearch : {json.dumps(query_url)}")
+
+        response = requests.get(url=query_url, headers=self.requests_headers,)
+        response = response.json()
+
+        if "error" in response:
+            self.logger.error(f"Error in Elasticsearch with url : {url}")
+            response = {"error": True, "message": response["error"]}
+
+        if not response["found"]:
+            self.logger.error(f"No data found in Elasticsearch with url : {url}")
+            response = {"error": True, "message": f"No data found in Elasticsearch with url : {url}"}
+
+        return response["_source"]
 
     def bulk_index_documents(self, documents):
         """
