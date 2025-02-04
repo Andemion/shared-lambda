@@ -9,8 +9,8 @@ class OpensearchClient:
         if index_name == "":
             index_name = os.getenv('OPEN_SEARCH_INDEX')
         self.index_name = index_name
-        self.opensearch_url = os.getenv('OPENSEARCH_URL')
-        self.base_opensearch_url = f"{self.opensearch_url}/{index_name}"
+        self.opensearch_url = f"{os.getenv('OPEN_SEARCH_URL')}"
+        self.base_opensearch_url = f"{os.getenv('OPEN_SEARCH_URL')}/{index_name}"
         self.requests_headers = {
             'Authorization': 'Basic ' + self.open_search_auth,
             'Content-Type': 'application/json'
