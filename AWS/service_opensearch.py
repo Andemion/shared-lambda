@@ -9,7 +9,8 @@ class OpensearchClient:
         if index_name == "":
             index_name = os.getenv('OPEN_SEARCH_INDEX')
         self.index_name = index_name
-        self.base_opensearch_url = f"{os.getenv('OPEN_SEARCH_URL')}/{index_name}"
+        self.opensearch_url = os.getenv('OPENSEARCH_URL')
+        self.base_opensearch_url = f"{self.opensearch_url}/{index_name}"
         self.requests_headers = {
             'Authorization': 'Basic ' + self.open_search_auth,
             'Content-Type': 'application/json'
@@ -41,7 +42,7 @@ class OpensearchClient:
             return response["hits"]["hits"]
 
     def execute_opensearch_query_by_url(self, url):
-        query_url = self.open_search_auth + url
+        query_url = self.opensearch_url + url
         self.logger.info(f"Sending search url to OpenSearch : {json.dumps(query_url)}")
 
         response = requests.get(url=query_url, headers=self.requests_headers,)
