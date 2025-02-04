@@ -55,7 +55,7 @@ class OpensearchClient:
             self.logger.error(f"No data found in Elasticsearch with url : {url}")
             response = {"error": True, "message": f"No data found in Elasticsearch with url : {url}"}
 
-        return response
+        return response["_source"]
 
     def bulk_index_documents(self, documents):
         """
