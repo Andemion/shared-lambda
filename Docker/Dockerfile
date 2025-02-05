@@ -14,4 +14,4 @@ RUN conda env update --name base --file /tmp/environment.yml
 SHELL ["conda", "run", "-n", "base", "/bin/bash", "-c"]
 COPY .. .
 
-ENTRYPOINT [ "/bin/bash", "-c", "if [ \"$DEPLOY_TARGET\" = \"ecs\" ]; then python /app/lambda_invoker.py; else python -m awslambdaric entrypoint.lambda_handler; fi" ]
+ENTRYPOINT [ "/bin/bash", "-c", "if [ \"$DEPLOY_TARGET\" = \"ecs\" ]; then python entrypoint.py; else python -m awslambdaric entrypoint.lambda_handler; fi" ]
