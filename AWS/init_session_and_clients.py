@@ -11,6 +11,7 @@ from shared.AWS.service_opensearch import OpensearchClient
 from shared.AWS.textract import TextractClient
 from shared.AWS.service_sqs import SQSClient
 from shared.AWS.service_ecs import ECSClient
+from shared.AWS.service_sns import SNSClient
 
 
 def get_session(logger: logging.Logger) -> Session:
@@ -62,3 +63,13 @@ def get_ecs_client(session: Session, logger: logging.Logger) -> ECSClient:
     :return: Une instance de ECSClient.
     """
     return ECSClient(session, logger)
+
+def get_sns_client(session: Session, logger: logging.Logger) -> SNSClient:
+    """
+    Retourne une instance du client SNS pour interagir avec AWS SNS.
+
+    :param session: Objet de session AWS.
+    :param logger: Logger pour capturer les informations de journalisation.
+    :return: Une instance de SNSClient.
+    """
+    return SNSClient(session, logger)
