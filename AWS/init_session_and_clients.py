@@ -10,6 +10,7 @@ from shared.AWS.service_lambda import LambdaClient
 from shared.AWS.service_opensearch import OpensearchClient
 from shared.AWS.textract import TextractClient
 from shared.AWS.service_sqs import SQSClient
+from shared.AWS.service_ecs import ECSClient
 
 
 def get_session(logger: logging.Logger) -> Session:
@@ -51,3 +52,13 @@ def get_lambda_client(session: Session, logger: logging.Logger) -> LambdaClient:
 
 def get_open_search_client(es_index: str, logger: logging.Logger) -> OpensearchClient:
     return OpensearchClient(es_index, logger)
+
+def get_ecs_client(session: Session, logger: logging.Logger) -> ECSClient:
+    """
+    Retourne une instance du client ECS pour interagir avec AWS ECS.
+
+    :param session: Objet de session AWS.
+    :param logger: Logger pour capturer les informations de journalisation.
+    :return: Une instance de ECSClient.
+    """
+    return ECSClient(session, logger)
