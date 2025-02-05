@@ -1,5 +1,8 @@
 FROM continuumio/miniconda3
 
+ARG APP_DIR
+ARG DEPLOY_TARGET
+
 WORKDIR ${APP_DIR}
 
 SHELL ["/bin/bash", "--login", "-c"]
@@ -14,4 +17,4 @@ RUN conda env update --name base --file /tmp/environment.yml
 SHELL ["conda", "run", "-n", "base", "/bin/bash", "-c"]
 COPY .. .
 
-ENTRYPOINT [ "/bin/bash", "-c", "if [ \"$DEPLOY_TARGET\" = \"ecs\" ]; then python entrypoint.py; else python -m awslambdaric entrypoint.lambda_handler; fi" ]
+ENTRYPOINT [ "/bin/bash", "-c", "echo DEPLOY_TARGET=\"$DEPLOY_TARGET\"; if [ \"$DEPLOY_TARGET\" = \"ecs\" ]; then echo \"DEPLOY_TARGET est ECS, lancement de l'application pour ECS.\"; python entrypoint.py; else echo \"DEPLOY_TARGET n'est pas ECS, lancement en mode Lambda.\"; python -m awslambdaric entrypoint.lambda_handler; fi" ]
