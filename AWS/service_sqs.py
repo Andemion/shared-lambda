@@ -96,3 +96,25 @@ class SQSClient:
         except ClientError as e:
             self.logger.error(f"Erreur lors de la suppression du message SQS : {e}")
             return False
+
+    def get_queue_attributes(self, queue_url: str, attribute_names: Optional[list] = None) -> Optional[Dict[str, Any]]:
+        """
+            Récupère les attributs d'une file SQS.
+
+            :param queue_url: URL de la file SQS.
+            :param attribute_names: Liste des attributs à récupérer. Par défaut, tous les attributs.
+                                    Exemple : ['All', 'ApproximateNumberOfMessages', 'VisibilityTimeout']
+                                    'All' pour récupérer tous les attributs.
+            :return: Un dictionnaire contenant les attributs de la file ou None en cas d'erreur.
+            """
+        self.logger.info(f"Récupération des attributs de la file SQS : {queue_url}")
+        try:
+            response = self.sqs_client.get_queue_attributes(
+                QueueUrl=queue_url,
+                AttributeNames=attribute_names if attribute_names else ['All']
+            )
+            self.logger.debug(f"Attributs récupérés : {response.get('Attributes')}")
+            return response.get("Attributes", {})
+        except ClientError as e:
+            self.logger.error(f"Erreur lors de la récupération des attributs de la file SQS : {e}")
+            return None
