@@ -1,1 +1,1 @@
-from genapi.inot.api import *
+from api import *

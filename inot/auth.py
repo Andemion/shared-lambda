@@ -5,10 +5,6 @@ from requests.auth import HTTPBasicAuth
 import requests
 import json
 
-from genapi.inot.genapi_api.authentification import ckeck_if_token_expired, save_access_token
-from genapi.json_operations import read_json, write_in_json
-
-#auth_data_path = os.path.join(os.path.dirname(__file__), '/tmp/genapi_api/auth_data.json')
 logger = logging.getLogger(__name__)
 PASSWORD = os.getenv("GENAPI_PASSWORD")
 USERNAME = os.getenv("GENAPI_USERNAME")

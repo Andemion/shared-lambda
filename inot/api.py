@@ -1,3 +1,3 @@
-from genapi.inot.auth import Auth
+from auth import Auth
 
 auth = Auth()
