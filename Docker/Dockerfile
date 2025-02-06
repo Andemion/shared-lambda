@@ -1,8 +1,5 @@
 FROM continuumio/miniconda3
 
-ARG APP_DIR
-ARG DEPLOY_TARGET
-
 WORKDIR ${APP_DIR}
 
 SHELL ["/bin/bash", "--login", "-c"]
