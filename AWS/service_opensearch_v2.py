@@ -269,3 +269,21 @@ class OpensearchClientV2:
         except OpenSearchException as e:
             self.logger.error(f"Failed to search documents: {str(e)}")
             raise
+
+    def execute_query_by_url(self, url):
+
+        query_url = self.open_search_auth + url
+        self.logger.info(f"Sending search url to OpenSearch : {json.dumps(query_url)}")
+
+        response = requests.get(url=query_url, headers=self.headers,)
+        response = response.json()
+
+        if "error" in response:
+            self.logger.error(f"Error in Elasticsearch with url : {url}")
+            response = {"error": True, "message": response["error"]}
+
+        if not response["found"]:
+            self.logger.error(f"No data found in Elasticsearch with url : {url}")
+            response = {"error": True, "message": f"No data found in Elasticsearch with url : {url}"}
+
+        return response["_source"]
