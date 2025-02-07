@@ -24,7 +24,7 @@ class S3Client:
         metadata = self.client.head_object(Bucket=bucket_name, Key=file_key)
         return metadata
 
-    def download_file_fs(self, bucket_name: str, file_key: str, local_dir: str) -> None:
+    def download_file_fs(self, bucket_name: str, file_key: str, local_dir: str) -> str:
         """
         Downloads file from given bucket_name and file_key to local_dir
 
@@ -35,6 +35,7 @@ class S3Client:
         local_path = os.path.join(local_dir, file_key)
         self.logger.info(f"Downloading from s3 : bucket_name={bucket_name}, key={file_key}")
         self.client.download_file(bucket_name, file_key, local_path)
+        return local_path
 
     def download_file_byte_buffer(self, bucket_name: str, file_key: str) -> io.BytesIO:
         """

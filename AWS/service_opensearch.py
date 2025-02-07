@@ -41,23 +41,6 @@ class OpensearchClient:
         else:
             return response["hits"]["hits"]
 
-    def execute_opensearch_query_by_url(self, url):
-        query_url = self.opensearch_url + url
-        self.logger.info(f"Sending search url to OpenSearch : {json.dumps(query_url)}")
-
-        response = requests.get(url=query_url, headers=self.requests_headers,)
-        response = response.json()
-
-        if "error" in response:
-            self.logger.error(f"Error in Elasticsearch with url : {url}")
-            response = {"error": True, "message": response["error"]}
-
-        if not response["found"]:
-            self.logger.error(f"No data found in Elasticsearch with url : {url}")
-            response = {"error": True, "message": f"No data found in Elasticsearch with url : {url}"}
-
-        return response["_source"]
-
     def bulk_index_documents(self, documents):
         """
         Indexe un lot de documents JSON dans OpenSearch en une seule requête bulk.

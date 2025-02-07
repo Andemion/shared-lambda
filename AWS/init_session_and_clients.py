@@ -8,6 +8,7 @@ from shared.AWS.s3 import S3Client
 from shared.AWS.service_kinesis import KinesisClient
 from shared.AWS.service_lambda import LambdaClient
 from shared.AWS.service_opensearch import OpensearchClient
+from shared.AWS.service_opensearch_v2 import OpensearchClientV2
 from shared.AWS.textract import TextractClient
 from shared.AWS.service_sqs import SQSClient
 from shared.AWS.service_ecs import ECSClient
@@ -73,3 +74,6 @@ def get_sns_client(session: Session, logger: logging.Logger) -> SNSClient:
     :return: Une instance de SNSClient.
     """
     return SNSClient(session, logger)
+
+def get_open_search_client_v2(es_index: str, logger: logging.Logger) -> OpensearchClientV2:
+    return OpensearchClientV2(es_index, logger)
