@@ -8,20 +8,19 @@ FROM python:3.9-slim
 # 2) Définir le répertoire de travail (APP_DIR)
 #    Tu peux modifier la valeur selon tes conventions
 # --------------------------------------------------------------------
-ARG APP_DIR=/usr/src/app
-WORKDIR $APP_DIR
+WORKDIR ${APP_DIR}
 
 # --------------------------------------------------------------------
 # 3) Copier ton fichier requirements.txt et installer les dépendances
 #    --no-cache-dir pour éviter de stocker le cache pip
 # --------------------------------------------------------------------
-COPY requirements.txt /tmp/requirements.txt
+COPY dockers/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 # --------------------------------------------------------------------
 # 4) Copier le code de ton application dans le conteneur
 #    Si ton code se trouve dans le même dossier que le Dockerfile :
-#    COPY . . 
+#    COPY . .
 #    (à adapter si ton code est ailleurs)
 # --------------------------------------------------------------------
 COPY . .
