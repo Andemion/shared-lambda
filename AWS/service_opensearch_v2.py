@@ -272,10 +272,10 @@ class OpensearchClientV2:
 
     def execute_query_by_url(self, url):
 
-        query_url = self.open_search_auth + url
-        self.logger.info(f"Sending search url to OpenSearch : {json.dumps(query_url)}")
+        self.set_index_name(url)
+        self.logger.info(f"Sending search url to OpenSearch : {json.dumps(self.base_opensearch_url)}")
 
-        response = requests.get(url=query_url, headers=self.headers,)
+        response = requests.get(url=self.base_opensearch_url, headers=self.headers,)
         response = response.json()
 
         if "error" in response:
