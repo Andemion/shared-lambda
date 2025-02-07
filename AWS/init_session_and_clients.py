@@ -75,5 +75,5 @@ def get_sns_client(session: Session, logger: logging.Logger) -> SNSClient:
     """
     return SNSClient(session, logger)
 
-def get_open_search_client_2(es_index: str, logger: logging.Logger) -> OpensearchClientV2:
+def get_open_search_client_v2(es_index: str, logger: logging.Logger) -> OpensearchClientV2:
     return OpensearchClientV2(es_index, logger)
