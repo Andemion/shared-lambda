@@ -287,3 +287,65 @@ class OpensearchClientV2:
             response = {"error": True, "message": f"No data found in Elasticsearch with url : {url}"}
 
         return response["_source"]
+
+    def search_first_batch_of_documents(self, query=None, size=1000):
+        """Retrieve all documents from an OpenSearch index using the scroll API."""
+        endpoint = f"/{self.index_name}/_search?scroll=1m"
+
+        payload = {
+            "size": size,
+            "query": query if query else {"match_all": {}}
+        }
+
+        response = self._send_request("POST", endpoint, payload)
+
+        if "hits" not in response or "_scroll_id" not in response:
+            self.logger.error("Unexpected response format from OpenSearch.")
+            return []
+
+        documents = [hit['_source'] for hit in response['hits']['hits']]
+        scroll_id = response['_scroll_id']
+
+        return documents, scroll_id
+
+    def search_following_batches_of_document(self, scroll_id, scroll_duration="5m"):
+        """
+        Continuer la récupération des documents dans OpenSearch en utilisant un scroll_id existant.
+
+        :param scroll_id: ID de scroll pour récupérer les documents suivants.
+        :param scroll_duration: Durée pendant laquelle le scroll reste actif.
+        :return: Un tuple contenant les documents et un nouveau scroll_id pour les prochaines requêtes.
+        :raises ValueError: Si le scroll_id est vide ou invalide.
+        """
+        if not scroll_id:
+            raise ValueError("Scroll ID cannot be empty.")
+
+        base_url = os.getenv("OPEN_SEARCH_URL")  # URL de base sans index
+        scroll_url = "/_search/scroll"
+        url = base_url + scroll_url  # URL globale (indépendant de l'index)
+
+        scroll_payload = {
+            "scroll": scroll_duration,
+            "scroll_id": scroll_id
+        }
+
+        try:
+            # Faire une requête POST avec le scroll_id existant
+            scroll_response = requests.post(url, headers=self.headers, data=json.dumps(scroll_payload))
+            if scroll_response.status_code != 200:
+                self.logger.error(f"Erreur lors du défilement : {scroll_response.status_code} {scroll_response.text}")
+                raise OpenSearchRequestError(f"Scroll request failed with status: {scroll_response.status_code}")
+
+            scroll_data = scroll_response.json()
+            hits = scroll_data['hits']['hits']
+
+            # Extrait les documents et met à jour le scroll_id
+            documents = [hit['_source'] for hit in hits]
+            new_scroll_id = scroll_data.get('_scroll_id')
+
+            # Retourne un tuple contenant les documents et le nouveau scroll_id
+            return documents, new_scroll_id
+
+        except requests.exceptions.RequestException as e:
+            self.logger.error(f"Erreur lors de la requête scroll : {str(e)}")
+            raise OpenSearchRequestError(f"Erreur inattendue dans la requête scroll : {str(e)}")
