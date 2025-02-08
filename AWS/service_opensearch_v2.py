@@ -290,7 +290,7 @@ class OpensearchClientV2:
 
     def search_first_batch_of_documents(self, query=None, size=1000):
         """Retrieve all documents from an OpenSearch index using the scroll API."""
-        endpoint = f"/{self.index_name}/_search?scroll=1m"
+        endpoint = f"{self.SEARCH_ENDPOINT}?scroll=1m"
 
         payload = {
             "size": size,
