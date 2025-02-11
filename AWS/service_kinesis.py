@@ -48,6 +48,7 @@ class KinesisClient:
         """
         attempt = 0
         success = False
+        parsed_payload = json.dumps(payload)
         while attempt < max_attempts:  # Limite le nombre de tentatives
             try:
                 # Génération d'un partition_key aléatoire
@@ -57,7 +58,7 @@ class KinesisClient:
                 # Envoi du message à Kinesis
                 self.kinesis_client.put_record(
                     StreamName=self.kinesis_stream_name,  # Remplacez par le nom de votre stream Kinesis
-                    Data=str(payload),  # Sérialisation des données à envoyer
+                    Data=parsed_payload,  # Sérialisation des données à envoyer
                     PartitionKey=partition_key  # Clé pour répartir la charge entre shards
                 )
 
