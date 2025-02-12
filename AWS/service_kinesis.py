@@ -55,6 +55,9 @@ class KinesisClient:
                 partition_key = str(random.randint(1, 1000000))  # Par exemple, un numéro de 1 à 1000
                 self.logger.info(f"Attempt {attempt + 1}: Sending event to Kinesis with partition key {partition_key}")
 
+                # Ajouter cette ligne pour afficher le contenu de parsed_payload
+                self.logger.info(f"Parsed payload: {parsed_payload}")
+
                 # Envoi du message à Kinesis
                 self.kinesis_client.put_record(
                     StreamName=self.kinesis_stream_name,  # Remplacez par le nom de votre stream Kinesis
