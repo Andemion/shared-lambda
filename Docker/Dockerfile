@@ -7,8 +7,9 @@ WORKDIR ${APP_DIR}
 SHELL ["/bin/bash", "--login", "-c"]
 
 # Installer les dépendances système requises pour Tesseract
-RUN yum install -y epel-release && \
-    yum install -y tesseract tesseract-langpack-eng && \
+# Ajouter Tesseract et ses dépendances (activer EPEL via Amazon Extras si nécessaire)
+RUN amazon-linux-extras enable epel && \
+    yum install -y tesseract && \
     yum clean all
 
 # Ajouter le fichier de langue français pour Tesseract
