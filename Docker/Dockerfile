@@ -8,13 +8,17 @@ SHELL ["/bin/bash", "--login", "-c"]
 
 # Installer les dépendances système requises pour Tesseract
 # Ajouter Tesseract et ses dépendances (activer EPEL via Amazon Extras si nécessaire)
-RUN curl -o epel-release.rpm https://archives.fedoraproject.org/pub/archive/epel/7/x86_64/Packages/e/epel-release-7-14.noarch.rpm && \
+RUN curl -o epel-release.rpm https://archives.fedoraproject.org/pub/archive/epel/7/x86_64/Packages/e/epel-release-7-11.noarch.rpm && \
     rpm -ivh epel-release.rpm && \
     yum install -y tesseract && \
-    yum clean all
+    yum clean all && \
+    rm -rf /var/cache/yum
 
-# Ajouter le fichier de langue français pour Tesseract
-RUN curl -o /usr/share/tessdata/fra.traineddata https://github.com/tesseract-ocr/tessdata/raw/main/fra.traineddata
+# Créer le répertoire tessdata pour Tesseract
+RUN mkdir -p /usr/share/tessdata
+
+# Ajouter le fichier de langue français (fra.traineddata)
+RUN curl -o /usr/share/tessdata/fra.traineddata https://github.com/tesseract-ocr/tessdata_best/raw/main/fra.traineddata
 
 # Copier les dépendances Python
 COPY dockers/requirements.txt /tmp/requirements.txt
