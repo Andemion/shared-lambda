@@ -1,5 +1,15 @@
 FROM public.ecr.aws/lambda/python:3.11
 
+# Déclaration des arguments de build
+ARG APP_DIR
+ARG DEPLOY_TARGET
+ARG INSTALL_TESSERACT="false"
+
+# Transmettre les arguments en tant que variables d'environnement dans le conteneur
+ENV APP_DIR=${APP_DIR}
+ENV DEPLOY_TARGET=${DEPLOY_TARGET}
+ENV INSTALL_TESSERACT=${INSTALL_TESSERACT}
+
 # Exécuter l'installation de Tesseract uniquement si INSTALL_TESSERACT est défini à "true"
 RUN echo "INSTALL_TESSERACT is set to: ${INSTALL_TESSERACT}"; \
     if [ "${INSTALL_TESSERACT}" = "true" ]; then \
