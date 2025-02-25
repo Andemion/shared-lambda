@@ -8,11 +8,56 @@ SHELL ["/bin/bash", "--login", "-c"]
 
 # Installer les dépendances système requises pour Tesseract
 # Ajouter Tesseract et ses dépendances (activer EPEL via Amazon Extras si nécessaire)
-RUN curl -o epel-release.rpm https://archives.fedoraproject.org/pub/archive/epel/7/x86_64/Packages/e/epel-release-7-14.noarch.rpm && \
-    rpm -ivh epel-release.rpm && \
-    yum install -y tesseract && \
-    yum clean all && \
-    rm -rf /var/cache/yum
+RUN echo "Installing latest version of Tesseract from source..."; \
+    yum -y update && \
+    yum install -y \
+        gcc \
+        gcc-c++ \
+        make \
+        wget \
+        git \
+        tar \
+        autoconf \
+        automake \
+        libtool \
+        pkgconfig \
+        epel-release \
+        zlib zlib-devel \
+        libjpeg libjpeg-devel \
+        libpng libpng-devel \
+        libtiff libtiff-devel \
+        libwebp libwebp-devel; \
+    \
+    # Télécharger et compiler la bibliothèque Leptonica (nécessaire pour Tesseract)
+    echo "Downloading and building Leptonica..."; \
+    cd /usr/local/src && \
+    wget https://github.com/DanBloomberg/leptonica/releases/download/1.83.1/leptonica-1.83.1.tar.gz && \
+    tar -xvzf leptonica-1.83.1.tar.gz && \
+    cd leptonica-1.83.1 && \
+    ./configure && \
+    make && \
+    make install; \
+    \
+    # Télécharger et compiler la dernière version de Tesseract
+    echo "Downloading and building Tesseract..."; \
+    cd /usr/local/src && \
+    git clone https://github.com/tesseract-ocr/tesseract.git && \
+    cd tesseract && \
+    git checkout 5.3.0 && \  # Remplacez par la version souhaitée
+    ./autogen.sh && \
+    ./configure && \
+    make && \
+    make install && \
+    ldconfig; \
+    \
+    # Télécharger les packs de données pour Tesseract
+    echo "Downloading language data for Tesseract..."; \
+    mkdir -p /usr/local/share/tessdata && \
+    wget -O /usr/local/share/tessdata/eng.traineddata https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata && \
+    wget -O /usr/local/share/tessdata/fra.traineddata https://github.com/tesseract-ocr/tessdata_best/raw/main/fra.traineddata; \
+    \
+    echo "Tesseract installation complete."; \
+    tesseract --version
 
 # Créer le répertoire tessdata pour Tesseract
 RUN mkdir -p /usr/share/tessdata
