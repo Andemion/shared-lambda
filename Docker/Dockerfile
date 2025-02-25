@@ -1,23 +1,27 @@
 FROM public.ecr.aws/lambda/python:3.11
 
-# Déclaration des arguments de build pour la personnalisation
+# Déclaration des arguments de build pour personnalisation
 ARG APP_DIR
 ARG DEPLOY_TARGET
 ARG INSTALL_TESSERACT="false"
 
-# Transmettre les arguments comme variables d'environnement dans le conteneur
+# Transmettre les variables d'environnement au conteneur
 ENV APP_DIR=${APP_DIR}
 ENV DEPLOY_TARGET=${DEPLOY_TARGET}
 ENV INSTALL_TESSERACT=${INSTALL_TESSERACT}
 
-# Ajouter les chemins standards au PATH pour permettre la détection des binaires
+# Ajouter les chemins standards au PATH
 ENV PATH="/usr/local/bin:/usr/bin:${PATH}"
 
-# Installation conditionnelle de Tesseract avec sa dépendance Leptonica
+# Ajouter les chemins pour pkg-config et linker dynamique
+ENV PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:${PKG_CONFIG_PATH}"
+ENV LD_LIBRARY_PATH="/usr/local/lib:${LD_LIBRARY_PATH}"
+
+# Installation conditionnelle de Tesseract et Leptonica
 RUN echo "INSTALL_TESSERACT is set to: $INSTALL_TESSERACT"; \
     if [ "$INSTALL_TESSERACT" = "true" ]; then \
         echo "Installing Leptonica and Tesseract..."; \
-        # Installer les dépendances nécessaires
+        # Installer les dépendances nécessaires pour Leptonica et Tesseract
         yum -y update && \
         yum install -y \
             gcc \
@@ -37,7 +41,7 @@ RUN echo "INSTALL_TESSERACT is set to: $INSTALL_TESSERACT"; \
             libwebp libwebp-devel \
             autoconf automake; \
         \
-        # Installer Leptonica à partir des sources
+        # Installer Leptonica (version 1.83.1)
         echo "Downloading and building Leptonica..."; \
         cd /usr/local/src && \
         wget https://github.com/DanBloomberg/leptonica/releases/download/1.85.0/leptonica-1.85.0.tar.gz && \
@@ -48,26 +52,34 @@ RUN echo "INSTALL_TESSERACT is set to: $INSTALL_TESSERACT"; \
         make install && \
         ldconfig; \
         \
-        # Télécharger et compiler Tesseract
+        # Valider que Leptonica est correctement installée
+        echo "Validating Leptonica installation..."; \
+        if [ -f /usr/local/lib/liblept.so ]; then \
+            echo "Leptonica installed successfully!"; \
+        else \
+            echo "Leptonica installation failed, aborting."; \
+            exit 1; \
+        fi; \
+        \
+        # Télécharger et compiler Tesseract (version 5.3.0)
         echo "Downloading and building Tesseract..."; \
         cd /usr/local/src && \
         git clone https://github.com/tesseract-ocr/tesseract.git && \
         cd tesseract && \
         git checkout 5.5.0 && \
         ./autogen.sh && \
-        ./configure && \
+        ./configure --with-libleptonica && \
         make -j$(nproc) && \
         make install && \
         ldconfig; \
         \
-        # Télécharger les packs de langues dans /usr/local/share/tessdata
+        # Télécharger les packs de langues pour Tesseract
         echo "Downloading Tesseract language packs..."; \
         mkdir -p /usr/local/share/tessdata && \
         wget -qO- https://github.com/tesseract-ocr/tessdata_best/raw/main/fra.traineddata > /usr/local/share/tessdata/fra.traineddata; \
         \
-        # Vérifier les installations
+        # Valider les installations
         echo "Verifying installations..."; \
-        leptonica --version || echo "Leptonica installed successfully"; \
         tesseract --version && \
         yum clean all; \
     else \
@@ -80,14 +92,14 @@ WORKDIR ${APP_DIR}
 # Utiliser bash interactif comme shell
 SHELL ["/bin/bash", "--login", "-c"]
 
-# Copier les dépendances Python et les installer
+# Copier les dépendances Python
 COPY dockers/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
-# Copier l'ensemble du projet dans le conteneur
+# Copier l'ensemble du projet
 COPY .. .
 
-# Définir l'entrypoint du conteneur
+# Définir l'entrypoint
 ENTRYPOINT [ "/bin/bash", "-c", "echo DEPLOY_TARGET=\"$DEPLOY_TARGET\"; \
     if [ \"$DEPLOY_TARGET\" = \"ecs\" ]; then \
         echo \"DEPLOY_TARGET est ECS, lancement de l'application pour ECS.\"; \
