@@ -1,11 +1,15 @@
 FROM public.ecr.aws/lambda/python:3.11
 
 # Exécuter l'installation de Tesseract uniquement si INSTALL_TESSERACT est défini à "true"
-RUN if [ "$INSTALL_TESSERACT" = "true" ]; then \
+RUN echo "INSTALL_TESSERACT is set to: $INSTALL_TESSERACT"; \
+    if [ "$INSTALL_TESSERACT" = "true" ]; then \
+      echo "Entering the if block to install Tesseract"; \
       yum install -y \
       tesseract \
       tesseract-langpack-fra \
       && yum clean all; \
+    else \
+      echo "INSTALL_TESSERACT is not set to true. Skipping Tesseract installation."; \
     fi
 
 WORKDIR ${APP_DIR}
