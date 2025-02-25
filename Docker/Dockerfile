@@ -11,13 +11,31 @@ ENV DEPLOY_TARGET=${DEPLOY_TARGET}
 ENV INSTALL_TESSERACT=${INSTALL_TESSERACT}
 
 # Exécuter l'installation de Tesseract uniquement si INSTALL_TESSERACT est défini à "true"
-RUN echo "INSTALL_TESSERACT is set to: ${INSTALL_TESSERACT}"; \
-    if [ "${INSTALL_TESSERACT}" = "true" ]; then \
-      echo "Entering the if block to install Tesseract"; \
+# Installation conditionnelle de Tesseract
+RUN echo "INSTALL_TESSERACT is set to: $INSTALL_TESSERACT"; \
+    if [ "$INSTALL_TESSERACT" = "true" ]; then \
+      echo "Installing Tesseract..."; \
+      # Installer epel-release pour les paquets supplémentaires
+      rpm -Uvh https://dl.fedoraproject.org/pub/epel/epel-release-latest-7.noarch.rpm && \
+      yum -y update && \
       yum install -y \
-      tesseract \
-      tesseract-langpack-fra \
-      && yum clean all; \
+        tesseract \
+        tesseract-langpack-fra \
+        git \
+        libtool \
+        clang \
+        gcc-c++.x86_64 \
+        zlib zlib-devel \
+        libjpeg libjpeg-devel \
+        libwebp libwebp-devel \
+        libtiff libtiff-devel \
+        libpng libpng-devel && \
+      # Copies des bibliothèques nécessaires
+      cp /usr/lib64/libjpeg.so.62 /usr/local/lib/ && \
+      cp /usr/lib64/libwebp.so.4 /usr/local/lib/ && \
+      cp /usr/lib64/libtiff.so.5 /usr/local/lib/ && \
+      cp /usr/lib64/libpng15.so.15 /usr/local/lib/ && \
+      yum clean all; \
     else \
       echo "INSTALL_TESSERACT is not set to true. Skipping Tesseract installation."; \
     fi
