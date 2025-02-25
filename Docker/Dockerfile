@@ -40,7 +40,7 @@ RUN echo "INSTALL_TESSERACT is set to: $INSTALL_TESSERACT"; \
         # Installer Leptonica à partir des sources
         echo "Downloading and building Leptonica..."; \
         cd /usr/local/src && \
-        wget https://github.com/DanBloomberg/leptonica/releases/download/1.83.1/leptonica-1.83.1.tar.gz && \
+        wget https://github.com/DanBloomberg/leptonica/releases/download/1.85.0/leptonica-1.85.0.tar.gz && \
         tar -xvzf leptonica-1.83.1.tar.gz && \
         cd leptonica-1.83.1 && \
         ./configure && \
@@ -53,7 +53,7 @@ RUN echo "INSTALL_TESSERACT is set to: $INSTALL_TESSERACT"; \
         cd /usr/local/src && \
         git clone https://github.com/tesseract-ocr/tesseract.git && \
         cd tesseract && \
-        git checkout 5.3.0 && \
+        git checkout 5.5.0 && \
         ./autogen.sh && \
         ./configure && \
         make -j$(nproc) && \
