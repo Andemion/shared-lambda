@@ -8,8 +8,8 @@ ENV INSTALL_TESSERACT=${INSTALL_TESSERACT}
 
 # Ajouter les chemins standard
 ENV PATH="/usr/local/bin:/usr/bin:${PATH}"
-ENV PKG_CONFIG_PATH="/usr/local/lib/pkgconfig"
-ENV LD_LIBRARY_PATH="/usr/local/lib"
+ENV LD_LIBRARY_PATH="/usr/local/lib:${LD_LIBRARY_PATH}"
+ENV PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:${PKG_CONFIG_PATH}"
 
 # Installation des dépendances
 RUN echo "INSTALL_TESSERACT is set to: $INSTALL_TESSERACT"; \
@@ -41,12 +41,10 @@ RUN echo "INSTALL_TESSERACT is set to: $INSTALL_TESSERACT"; \
         cd leptonica-1.85.0 && \
         ./configure && \
         make && \
-        make install; \
-        \
-        # Force les outils à prendre en compte le nouveau chemin des bibliothèques
-        echo "/usr/local/lib" > /etc/ld.so.conf.d/leptonica.conf && \
-        ldconfig; \
-        \
+        make install; && \
+        # Configure le chemin des bibliothèques sans ldconfig
+        echo "Leptonica libraries in /usr/local/lib" && \
+        ls /usr/local/lib && \
         # Valider l'installation de Leptonica
         echo "Validating Leptonica installation..."; \
         if [ -f /usr/local/lib/liblept.so ]; then \
