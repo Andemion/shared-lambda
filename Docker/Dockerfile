@@ -5,7 +5,7 @@ ARG INSTALL_TESSERACT="false"
 
 # Définir une variable d'environnement qui prend sa valeur depuis l'ARG
 # Par défaut, INSTALL_TESSERACT est "false", sauf si fourni via l'environnement
-ENV INSTALL_TESSERACT=${INSTALL_TESSERACT}
+ENV INSTALL_TESSERACT=$INSTALL_TESSERACT
 
 
 # Exécuter l'installation de Tesseract uniquement si INSTALL_TESSERACT est défini à "true"
