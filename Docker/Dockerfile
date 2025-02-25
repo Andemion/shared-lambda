@@ -16,9 +16,9 @@ RUN echo "INSTALL_TESSERACT is set to: $INSTALL_TESSERACT"; \
     if [ "$INSTALL_TESSERACT" = "true" ]; then \
       echo "Installing Tesseract..."; \
       # Installer epel-release pour les paquets supplémentaires
-      rpm -Uvh https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm && \
       yum -y update && \
       yum install -y \
+        epel-release \
         tesseract \
         tesseract-langpack-fra \
         git \
