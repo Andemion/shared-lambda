@@ -43,7 +43,7 @@ RUN echo "Installing latest version of Tesseract from source..."; \
     cd /usr/local/src && \
     git clone https://github.com/tesseract-ocr/tesseract.git && \
     cd tesseract && \
-    git checkout 5.3.0 && \  # Remplacez par la version souhaitée
+    git checkout 5.3.0 && \
     ./autogen.sh && \
     ./configure && \
     make && \
