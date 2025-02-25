@@ -47,8 +47,7 @@ RUN echo "Installing latest version of Tesseract from source..."; \
     ./autogen.sh && \
     ./configure && \
     make && \
-    make install && \
-    ldconfig; \
+    make install; \
     \
     # Télécharger les packs de données pour Tesseract
     echo "Downloading language data for Tesseract..."; \
