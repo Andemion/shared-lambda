@@ -41,7 +41,7 @@ RUN echo "INSTALL_TESSERACT is set to: $INSTALL_TESSERACT"; \
         cd leptonica-1.85.0 && \
         ./configure && \
         make && \
-        make install; && \
+        make install && \
         # Configure le chemin des bibliothèques sans ldconfig
         echo "Leptonica libraries in /usr/local/lib" && \
         ls /usr/local/lib && \
