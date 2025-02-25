@@ -45,8 +45,8 @@ RUN echo "INSTALL_TESSERACT is set to: $INSTALL_TESSERACT"; \
         echo "Downloading and building Leptonica..."; \
         cd /usr/local/src && \
         wget https://github.com/DanBloomberg/leptonica/releases/download/1.85.0/leptonica-1.85.0.tar.gz && \
-        tar -xvzf leptonica-1.83.1.tar.gz && \
-        cd leptonica-1.83.1 && \
+        tar -xvzf leptonica-1.85.0.tar.gz && \
+        cd leptonica-1.85.0 && \
         ./configure && \
         make -j$(nproc) && \
         make install && \
