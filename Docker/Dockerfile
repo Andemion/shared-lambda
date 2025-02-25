@@ -1,5 +1,21 @@
 FROM public.ecr.aws/lambda/python:3.11
 
+# Configuration d'un ARG avec une valeur par défaut
+ARG INSTALL_TESSERACT="false"
+
+# Définir une variable d'environnement qui prend sa valeur depuis l'ARG
+# Par défaut, INSTALL_TESSERACT est "false", sauf si fourni via l'environnement
+ENV INSTALL_TESSERACT=${INSTALL_TESSERACT}
+
+
+# Exécuter l'installation de Tesseract uniquement si INSTALL_TESSERACT est défini à "true"
+RUN if [ "$INSTALL_TESSERACT" = "true" ]; then \
+      yum install -y \
+      tesseract \
+      tesseract-langpack-fra \
+      && yum clean all; \
+    fi
+
 WORKDIR ${APP_DIR}
 
 SHELL ["/bin/bash", "--login", "-c"]
