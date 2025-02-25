@@ -8,8 +8,8 @@ SHELL ["/bin/bash", "--login", "-c"]
 
 # Installer les dépendances système requises pour Tesseract
 # Ajouter Tesseract et ses dépendances (activer EPEL via Amazon Extras si nécessaire)
-RUN yum install -y yum-utils && \
-    yum-config-manager --add-repo https://archives.fedoraproject.org/pub/archive/epel/7/x86_64/Packages/e/epel-release-7-14.noarch.rpm && \
+RUN curl -o epel-release.rpm https://archives.fedoraproject.org/pub/archive/epel/7/x86_64/Packages/e/epel-release-7-14.noarch.rpm && \
+    rpm -ivh epel-release.rpm && \
     yum install -y tesseract && \
     yum clean all
 
