@@ -8,8 +8,7 @@ SHELL ["/bin/bash", "--login", "-c"]
 
 # Installer les dépendances système requises pour Tesseract
 # Ajouter Tesseract et ses dépendances (activer EPEL via Amazon Extras si nécessaire)
-RUN amazon-linux-extras enable epel && \
-    yum install -y tesseract && \
+RUN yum install -y tesseract && \
     yum clean all
 
 # Ajouter le fichier de langue français pour Tesseract
