@@ -1,6 +1,8 @@
 import json
 import logging
 import os
+import random
+import time
 
 from boto3 import Session
 
@@ -36,3 +38,48 @@ class KinesisClient:
         )
         self.logger.info(f"Stream response: {push_response}")
         return push_response
+
+
+
+
+    def publish_kinesis_event_with_backoff(self, payload, max_attempts=5):
+        """
+        Publie un événement Kinesis avec un système de backoff exponentiel.
+        """
+        attempt = 0
+        success = False
+        parsed_payload = json.dumps(payload)
+        while attempt < max_attempts:  # Limite le nombre de tentatives
+            try:
+                # Génération d'un partition_key aléatoire
+                partition_key = str(random.randint(1, 1000000))  # Par exemple, un numéro de 1 à 1000
+                self.logger.info(f"Attempt {attempt + 1}: Sending event to Kinesis with partition key {partition_key}")
+
+                # Envoi du message à Kinesis
+                self.kinesis_client.put_record(
+                    StreamName=self.kinesis_stream_name,  # Remplacez par le nom de votre stream Kinesis
+                    Data=parsed_payload,  # Sérialisation des données à envoyer
+                    PartitionKey=partition_key  # Clé pour répartir la charge entre shards
+                )
+
+                self.logger.info("Event successfully sent to Kinesis.")
+                success = True
+                break  # Sortir de la boucle en cas de succès
+
+            except self.kinesis_client.exceptions.ProvisionedThroughputExceededException as e:
+                # Logue l'erreur liée au dépassement de capacité
+                self.logger.warning(f"Kinesis rate exceeded: {e}. Retrying with backoff...")
+
+            except Exception as e:
+                # Logue toute autre exception
+                self.logger.error(f"Error sending event to Kinesis: {e}")
+                break  # Sortir de la boucle pour d'autres erreurs
+
+            # Backoff exponentiel (augmenter le délai entre les essais)
+            attempt += 1
+            backoff_time = 2 ** attempt  # Backoff exponentiel (1, 2, 4, 8 secondes, etc.)
+            self.logger.info(f"Waiting for {backoff_time} seconds before retrying...")
+            time.sleep(backoff_time)
+
+        if not success:
+            self.logger.error("Failed to send event to Kinesis after maximum retry attempts.")
