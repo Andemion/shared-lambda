@@ -286,7 +286,13 @@ class OpensearchClientV2:
             self.logger.error(f"No data found in Elasticsearch with url : {url}")
             response = {"error": True, "message": f"No data found in Elasticsearch with url : {url}"}
 
-        return response["_source"]
+        if not response["_source"]:
+            self.logger.error(f"No data found in _source for this object : {response}")
+            response = {"error": True, "message": f"No data found in _source for this object : {response}"}
+        else:
+            response = response["_source"]
+
+        return response
 
     def search_first_batch_of_documents(self, query=None, size=1000):
         """Retrieve all documents from an OpenSearch index using the scroll API."""
