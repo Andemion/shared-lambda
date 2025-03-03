@@ -13,6 +13,7 @@ from shared.AWS.textract import TextractClient
 from shared.AWS.service_sqs import SQSClient
 from shared.AWS.service_ecs import ECSClient
 from shared.AWS.service_sns import SNSClient
+from shared.AWS.service_dynamo_db import DynamoDB
 
 
 def get_session(logger: logging.Logger) -> Session:
@@ -77,3 +78,7 @@ def get_sns_client(session: Session, logger: logging.Logger) -> SNSClient:
 
 def get_open_search_client_v2(es_index: str, logger: logging.Logger) -> OpensearchClientV2:
     return OpensearchClientV2(es_index, logger)
+
+
+def get_dynamo_db_client(session: Session, logger: logging.Logger) -> DynamoDB:
+    return DynamoDB(session, logger)
