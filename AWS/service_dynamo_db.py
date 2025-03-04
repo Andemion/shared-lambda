@@ -24,86 +24,155 @@ class DynamoDB:
         self.logger = logger
 
     def set_table_and_id_name(self, table_need, id_name):
-        tables = self.dynamo_client.list_tables()
-        if table_need not in tables['TableNames']:
-            self.logger.info(f"La table {table_need} n'existe pas. Creation de la table.")
-            self.dynamo_client.create_table(
-                table_name=table_need,
-                attribute_definitions=[
-                    {
-                        id_name: 'id',
+        # Gérer la pagination sur les tables existantes
+        existing_tables = []
+        paginator = self.dynamo_client.get_paginator('list_tables')
+        for page in paginator.paginate():
+            existing_tables.extend(page["TableNames"])
 
-                    }
-                ],
-                key_schema=[
-                    {
-                        id_name: 'id',
-                    }
-                ]
-            )
+        if table_need not in existing_tables:
+
+            self.logger.info(f"La table {table_need} n'existe pas. Création de la table.")
+            try:
+                self.dynamo_client.create_table(
+                    TableName=table_need,  # Correction du paramètre
+                    AttributeDefinitions=[
+                        {
+                            "AttributeName": id_name,  # Nom de l'attribut clé primaire
+                            "AttributeType": "S",  # Type : S = String, N = Number, etc.
+                        }
+                    ],
+                    KeySchema=[
+                        {
+                            "AttributeName": id_name,  # Nom de l'attribut clé primaire
+                            "KeyType": "HASH",  # HASH = Clé de partition
+                        }
+                    ],
+                    BillingMode="PAY_PER_REQUEST",
+
+                )
+                self.logger.info(f"Table {table_need} créée avec succès.")
+            except Exception as e:
+                self.logger.error(f"Erreur lors de la création de la table {table_need}: {e}")
+                return False
+
+        # Configuration des noms de la table et de l'attribut ID
         self.table_name = table_need
         self.id_name = id_name
         return True
+
 
     def get_item_from_dynamo(self, object_id: str):
         if self.table_name == "" and self.id_name == "":
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
             return None
 
-        self.logger.info(f"Verification de l'existence d'un item dans la table DynamoDB : {id}")
+        self.logger.info(f"Verification de l'existence d'un item dans la table DynamoDB : {object_id}")
         try:
             response = self.dynamo_client.get_item(
                 TableName=self.table_name,
-                Key={
-                    self.id_name: {
-                        'id': object_id
-                    }
-                }
+                Key={self.id_name: {"S": object_id}},
             )
         except ClientError as e:
             self.logger.error(f"Erreur lors de la recupération de l'item {object_id} dans la table {self.table_name} DynamoDB : {e}")
             return {"error": True, "message": e}
 
-        return response.get("Item", None)
-
-    def update_item_to_dynamo(self, object_id:str, item: Dict[str, Any]):
-        if self.table_name == "" and self.id_name == "":
-            self.logger.error(f"nom de table et/ou nom d'id non initialisé")
+        # Vérification de la présence de l'élément
+        if "Item" not in response:
+            self.logger.info(f"Aucun élément trouvé avec ID '{object_id}'.")
             return None
 
-        self.logger.info(f"Update d'un item dans la table DynamoDB : {item}")
+        # Désérialisation de l'élément
+        raw_item = response["Item"]
+        return self.deserialize_dynamo_item(raw_item)
+
+    def update_item_to_dynamo(self, object_id: str, updates: Dict[str, Any]):
+        if not self.table_name:
+            self.logger.error("Nom de table non initialisé.")
+            return None
+
+        update_expression = "SET " + ", ".join(f"{k} = :{k}" for k in updates.keys())
+        expression_values = {f":{k}": v for k, v in self.serialize_dynamo_item(updates).items()}
+
+        self.logger.info(f"Update d'un item dans la table DynamoDB : {updates}")
         try:
             self.dynamo_client.update_item(
                 TableName=self.table_name,
-                Key={
-                    self.id_name: {
-                        'id': object_id
-                    }
-                },
-                Item=item
+                Key={self.id_name: {"S": object_id}},
+                UpdateExpression=update_expression,
+                ExpressionAttributeValues=expression_values,
             )
         except ClientError as e:
             self.logger.error(f"Erreur lors de l'update de l'item {object_id} dans la table {self.table_name} DynamoDB : {e}")
             return {"error": True, "message": e}
-        return item
+        return True
 
-    def put_item_to_dynamo(self, object_id:str, item: Dict[str, Any]):
-        if self.table_name == "" and self.id_name == "":
-            self.logger.error(f"nom de table et/ou nom d'id non initialisé")
+
+    def put_item_to_dynamo(self, item: Dict[str, Any]):
+        if self.table_name == "":
+            self.logger.error(f"nom de table non initialisé")
             return None
 
+        dynamo_item = self.serialize_dynamo_item(item)
         self.logger.info(f"Enregistrement d'un item dans la table DynamoDB : {item}")
         try:
             self.dynamo_client.put_item(
                 TableName=self.table_name,
-                Key={
-                    self.id_name: {
-                        'id': object_id
-                    }
-                },
-                Item=item
+                Item=dynamo_item
             )
         except ClientError as e:
             self.logger.error(f"Erreur lors de l'enregistrement de l'item {item} dans la table {self.table_name} DynamoDB : {e}")
             return {"error": True, "message": e}
         return item
+
+
+    def serialize_dynamo_item(self, item: Dict[str, Any]):
+        self.logger.info("Serialize le json en objet DynamoDB")
+        full_item = {}
+
+        for key, value in item.items():
+            if isinstance(value, str):  # Type String
+                full_item[key] = {"S": value}
+            elif isinstance(value, int):  # Type Number (entier)
+                full_item[key] = {"N": str(value)}
+            elif isinstance(value, list):  # Type List
+                # Vérification du type des éléments de la liste
+                if all(isinstance(v, int) for v in value):  # Liste d'entiers
+                    full_item[key] = {"L": [{"N": str(v)} for v in value]}
+                elif all(isinstance(v, str) for v in value):  # Liste de chaînes
+                    full_item[key] = {"L": [{"S": v} for v in value]}
+                else:
+                    raise TypeError(f"Le type de données dans la liste de l'attribut '{key}' n'est pas pris en charge.")
+            else:
+                raise TypeError(f"Type de données non pris en charge pour l'attribut '{key}': {type(value)}")
+        return full_item
+
+
+    def deserialize_dynamo_item(self, dynamo_item: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+        """
+        Désérialise un dictionnaire de type DynamoDB vers un dictionnaire Python natif.
+        :param dynamo_item: Objet DynamoDB brut.
+        :return: Dictionnaire Python natif.
+        """
+        self.logger.info("Deserialize le json en objet DynamoDB")
+        deserialized = {}
+
+        for key, value in dynamo_item.items():
+            # Vérifier les types fournis par DynamoDB
+            if "S" in value:  # Chaîne de caractères
+                deserialized[key] = value["S"]
+            elif "N" in value:  # Nombre
+                deserialized[key] = int(value["N"]) if value["N"].isdigit() else float(value["N"])
+            elif "L" in value:  # Liste
+                deserialized[key] = [
+                    self.deserialize_dynamo_item({"dummy": v})["dummy"] for v in value["L"]
+                ]
+            elif "BOOL" in value:  # Booléen
+                deserialized[key] = value["BOOL"]
+            elif "M" in value:  # Map (objet imbriqué)
+                deserialized[key] = self.deserialize_dynamo_item(value["M"])
+            elif "NULL" in value:  # Valeur null
+                deserialized[key] = None
+            else:
+                raise ValueError(f"Type non supporté dans DynamoDB: {value}")
+        return deserialized
