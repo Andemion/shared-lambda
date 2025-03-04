@@ -26,7 +26,7 @@ class DynamoDB:
     def set_table_and_id_name(self, table_need, id_name):
         tables = self.dynamo_client.list_tables()
         if table_need not in tables['TableNames']:
-            self.logger.info(f"La table {table_need} n'existe pas.")
+            self.logger.info(f"La table {table_need} n'existe pas. Creation de la table.")
             self.dynamo_client.create_table(
                 table_name=table_need,
                 attribute_definitions=[
@@ -62,7 +62,7 @@ class DynamoDB:
             )
         except ClientError as e:
             self.logger.error(f"Erreur lors de la recupération de l'item {object_id} dans la table {self.table_name} DynamoDB : {e}")
-            return None
+            return {"error": True, "message": e}
 
         return response.get("Item", None)
 
@@ -84,7 +84,7 @@ class DynamoDB:
             )
         except ClientError as e:
             self.logger.error(f"Erreur lors de l'update de l'item {object_id} dans la table {self.table_name} DynamoDB : {e}")
-            return None
+            return {"error": True, "message": e}
         return item
 
     def put_item_to_dynamo(self, object_id:str, item: Dict[str, Any]):
@@ -105,5 +105,5 @@ class DynamoDB:
             )
         except ClientError as e:
             self.logger.error(f"Erreur lors de l'enregistrement de l'item {item} dans la table {self.table_name} DynamoDB : {e}")
-            return None
+            return {"error": True, "message": e}
         return item
