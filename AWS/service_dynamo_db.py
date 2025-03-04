@@ -65,7 +65,7 @@ class DynamoDB:
     def get_item_from_dynamo(self, object_id: str):
         if self.table_name == "" and self.id_name == "":
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
-            return None
+            return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
         self.logger.info(f"Verification de l'existence d'un item dans la table DynamoDB : {object_id}")
         try:
@@ -87,9 +87,9 @@ class DynamoDB:
         return self.deserialize_dynamo_item(raw_item)
 
     def update_item_to_dynamo(self, object_id: str, updates: Dict[str, Any]):
-        if not self.table_name:
-            self.logger.error("Nom de table non initialisé.")
-            return None
+        if self.table_name == "" and self.id_name == "":
+            self.logger.error(f"nom de table et/ou nom d'id non initialisé")
+            return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
         update_expression = "SET " + ", ".join(f"{k} = :{k}" for k in updates.keys())
         expression_values = {f":{k}": v for k, v in self.serialize_dynamo_item(updates).items()}
@@ -111,7 +111,7 @@ class DynamoDB:
     def put_item_to_dynamo(self, item: Dict[str, Any]):
         if self.table_name == "":
             self.logger.error(f"nom de table non initialisé")
-            return None
+            return {"error": True, "message": "Nom de table non initialisé."}
 
         dynamo_item = self.serialize_dynamo_item(item)
         self.logger.info(f"Enregistrement d'un item dans la table DynamoDB : {item}")
