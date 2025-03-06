@@ -38,6 +38,7 @@ class DynamoDB:
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
         # Configuration des noms de la table et de l'attribut ID
+        self.logger.error(f"Table {table_need} find in DynamoDB")
         self.table_name = table_need
         self.id_name = id_name
         return True
