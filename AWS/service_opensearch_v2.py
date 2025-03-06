@@ -166,9 +166,12 @@ class OpensearchClientV2:
         if not document:
             raise ValueError("Document to upsert cannot be empty.")
 
-        doc_id = generate_id_doc(document)
-        if not doc_id:
-            raise ValueError("Document ID cannot be empty.")
+        if "_id" not in document:
+            doc_id = generate_id_doc(document)
+            if not doc_id:
+                raise ValueError("Document ID cannot be empty.")
+        else:
+            doc_id = document["_id"]
 
         try:
             url = f"{self.UPDATE_ENDPOINT}/{doc_id}?retry_on_conflict=5"
