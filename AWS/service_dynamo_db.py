@@ -31,30 +31,8 @@ class DynamoDB:
             existing_tables.extend(page["TableNames"])
 
         if table_need not in existing_tables:
-
-            self.logger.info(f"La table {table_need} n'existe pas. Création de la table.")
-            try:
-                self.dynamo_client.create_table(
-                    TableName=table_need,  # Correction du paramètre
-                    AttributeDefinitions=[
-                        {
-                            "AttributeName": id_name,  # Nom de l'attribut clé primaire
-                            "AttributeType": "S",  # Type : S = String, N = Number, etc.
-                        }
-                    ],
-                    KeySchema=[
-                        {
-                            "AttributeName": id_name,  # Nom de l'attribut clé primaire
-                            "KeyType": "HASH",  # HASH = Clé de partition
-                        }
-                    ],
-                    BillingMode="PAY_PER_REQUEST",
-
-                )
-                self.logger.info(f"Table {table_need} créée avec succès.")
-            except Exception as e:
-                self.logger.error(f"Erreur lors de la création de la table {table_need}: {e}")
-                return False
+            self.logger.error(f"Table not in DynamoDB existing tables : {table_need}")
+            return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
         # Configuration des noms de la table et de l'attribut ID
         self.table_name = table_need
