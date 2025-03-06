@@ -27,7 +27,6 @@ class DynamoDB:
         # Gérer la pagination sur les tables existantes
         existing_tables = []
         paginator = self.dynamo_client.get_paginator('list_tables')
-        self.logger.info(f"paginator for DynamoDB : {paginator}")
 
         for page in paginator.paginate():
             existing_tables.extend(page["TableNames"])
