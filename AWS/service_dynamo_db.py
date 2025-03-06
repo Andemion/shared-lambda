@@ -27,8 +27,11 @@ class DynamoDB:
         # Gérer la pagination sur les tables existantes
         existing_tables = []
         paginator = self.dynamo_client.get_paginator('list_tables')
+        self.logger.info(f"paginator for DynamoDB : {paginator}")
+
         for page in paginator.paginate():
             existing_tables.extend(page["TableNames"])
+            self.logger.info(f"Table list : {existing_tables}")
 
         if table_need not in existing_tables:
             self.logger.error(f"Table not in DynamoDB existing tables : {table_need}")
