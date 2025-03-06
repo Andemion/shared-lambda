@@ -112,7 +112,9 @@ class DynamoDB:
         full_item = {}
 
         for key, value in item.items():
-            if isinstance(value, str):  # Type String
+            if value is None:  # Cas où la valeur est "null"
+                full_item[key] = {"NULL": True}
+            elif isinstance(value, str):  # Type String
                 full_item[key] = {"S": value}
             elif isinstance(value, int):  # Type Number (entier)
                 full_item[key] = {"N": str(value)}
