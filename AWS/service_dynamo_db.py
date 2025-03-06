@@ -112,7 +112,9 @@ class DynamoDB:
         full_item = {}
 
         for key, value in item.items():
-            if value is None:  # Cas où la valeur est "null"
+            if isinstance(value, bool):  # Transformer les booléens en format DynamoDB
+                full_item[key] = {"BOOL": value}
+            elif value is None:  # Cas où la valeur est "null"
                 full_item[key] = {"NULL": True}
             elif isinstance(value, str):  # Type String
                 full_item[key] = {"S": value}
