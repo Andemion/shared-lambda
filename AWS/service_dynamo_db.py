@@ -67,13 +67,15 @@ class DynamoDB:
         raw_item = response["Item"]
         return self.deserialize_dynamo_item(raw_item)
 
-    def update_item_to_dynamo(self, object_id: str, updates: Dict[str, Any]):
+    def update_item_to_dynamo(self, object_id: str, updates: Dict[str, Any],update_expression: str = "",expression_values: Dict[str, Any] = {}):
         if self.table_name == "" and self.id_name == "":
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
-        update_expression = "SET " + ", ".join(f"{k} = :{k}" for k in updates.keys())
-        expression_values = {f":{k}": v for k, v in self.serialize_dynamo_item(updates).items()}
+        if update_expression == "":
+            update_expression = "SET " + ", ".join(f"{k} = :{k}" for k in updates.keys())
+        if expression_values == {}:
+            expression_values = {f":{k}": v for k, v in self.serialize_dynamo_item(updates).items()}
 
         self.logger.info(f"Update d'un item dans la table DynamoDB : {updates}")
         try:
