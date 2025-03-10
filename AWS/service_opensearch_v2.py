@@ -166,9 +166,12 @@ class OpensearchClientV2:
         if not document:
             raise ValueError("Document to upsert cannot be empty.")
 
-        doc_id = generate_id_doc(document)
-        if not doc_id:
-            raise ValueError("Document ID cannot be empty.")
+        if "_id" not in document:
+            doc_id = generate_id_doc(document)
+            if not doc_id:
+                raise ValueError("Document ID cannot be empty.")
+        else:
+            doc_id = document["_id"]
 
         try:
             url = f"{self.UPDATE_ENDPOINT}/{doc_id}?retry_on_conflict=5"
@@ -286,7 +289,13 @@ class OpensearchClientV2:
             self.logger.error(f"No data found in Elasticsearch with url : {url}")
             response = {"error": True, "message": f"No data found in Elasticsearch with url : {url}"}
 
-        return response["_source"]
+        if not response["_source"]:
+            self.logger.error(f"No data found in _source for this object : {response}")
+            response = {"error": True, "message": f"No data found in _source for this object : {response}"}
+        else:
+            response = response["_source"]
+
+        return response
 
     def search_first_batch_of_documents(self, query=None, size=1000):
         """Retrieve all documents from an OpenSearch index using the scroll API."""
