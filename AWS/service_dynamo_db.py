@@ -44,7 +44,7 @@ class DynamoDB:
 
 
     def get_item_from_dynamo(self, object_id: str):
-        if self.table_name == "" and self.id_name == "":
+        if self.table_name == "" or self.id_name == "":
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
@@ -67,8 +67,34 @@ class DynamoDB:
         raw_item = response["Item"]
         return self.deserialize_dynamo_item(raw_item)
 
+
+    def get_all_items_from_dynamo(self):
+        if self.table_name == "" or self.id_name == "":
+            self.logger.error(f"nom de table et/ou nom d'id non initialisé")
+            return {"error": True, "message": "nom de table et nom d'id non initialisé"}
+
+        self.logger.info(f"Verification de l'existence d'items dans la table DynamoDB")
+        try:
+            response = self.dynamo_client.scan(
+                TableName=self.table_name
+            )
+        except ClientError as e:
+            self.logger.error(f"Erreur lors de la recupération de l'item dans la table {self.table_name} DynamoDB : {e}")
+            return {"error": True, "message": e}
+
+        items = response.get("Items", [])
+
+        # Vérification de la présence de l'élément
+        if len(items) == 0:
+            self.logger.info(f"Aucun élément trouvé.")
+            return None
+
+        # Désérialisation de l'élément
+        return [self.deserialize_dynamo_item(item) for item in items]
+
+
     def update_item_to_dynamo(self, object_id: str, updates: Dict[str, Any],update_expression: str = "",expression_values: Dict[str, Any] = {}):
-        if self.table_name == "" and self.id_name == "":
+        if self.table_name == "" or self.id_name == "":
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
