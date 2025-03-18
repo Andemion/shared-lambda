@@ -135,6 +135,24 @@ class DynamoDB:
         return item
 
 
+    def delete_item_from_dynamo(self, object_id: str):
+        if self.table_name == "" or self.id_name == "":
+            self.logger.error(f"nom de table et/ou nom d'id non initialisé")
+            return {"error": True, "message": "nom de table et nom d'id non initialisé"}
+
+        self.logger.info(f"Tentative de suppression de l'item {object_id} dans la table {self.table_name}.")
+        try:
+            self.dynamo_client.delete_item(
+                TableName=self.table_name,
+                Key={self.id_name: {"S": object_id}},
+            )
+        except ClientError as e:
+            self.logger.error(f"Erreur lors de la recupération de l'item {object_id} dans la table {self.table_name} DynamoDB : {e}")
+            return {"error": True, "message": e}
+
+        return {"error": False, "message": f"item {object_id} deleted for table {self.table_name}"}
+
+
     def serialize_dynamo_item(self, item: Dict[str, Any]):
         self.logger.info("Serialize le json en objet DynamoDB")
         full_item = {}
