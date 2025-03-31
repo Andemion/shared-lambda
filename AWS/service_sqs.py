@@ -38,7 +38,7 @@ class SQSClient:
             if not messages:
                 self.logger.info("Aucun message disponible dans la file.")
                 return None
-            self.logger.info(f"Message reçu avec succès : {messages[0]}")
+            self.logger.info("Message reçu avec succès.")
             return messages[0]
         except ClientError as e:
             self.logger.error(f"Erreur lors de la lecture de la file SQS : {e}")
@@ -52,7 +52,7 @@ class SQSClient:
         :param message_body: Le contenu du message (une chaîne JSON ou un dictionnaire Python).
         :return: True si le message a été bien envoyé, False sinon.
         """
-        self.logger.info(f"Tentative d'envoi d'un message à la file SQS : {message_body}")
+        self.logger.debug(f"Tentative d'envoi d'un message à la file SQS : {message_body}")
         try:
             # Si message_body est un dictionnaire, le sérialiser en JSON une fois
             if isinstance(message_body, dict):

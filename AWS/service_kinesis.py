@@ -30,13 +30,13 @@ class KinesisClient:
         :param event_payload: liste des messages d'invocations de lambda'
         """
         parsed_payload = json.dumps(event_payload)
-        self.logger.info(f"Publishing on Kinesis stream : {parsed_payload}")
+        self.logger.debug(f"Publishing on Kinesis stream : {parsed_payload}")
         push_response = self.kinesis_client.put_record(
             StreamName=self.kinesis_stream_name,
             Data=parsed_payload,
             PartitionKey=stream_partition_key
         )
-        self.logger.info(f"Stream response: {push_response}")
+        self.logger.debug(f"Stream response: {push_response}")
         return push_response
 
 

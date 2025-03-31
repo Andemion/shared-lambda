@@ -84,7 +84,7 @@ class OpensearchClientV2:
             response = requests.request(method, url, headers=self.headers, data=json.dumps(data) if data else None)
 
             # Log request details for debugging
-            self.logger.info(f"Sending {method} request to {url} with data: {data}")
+            self.logger.debug(f"Sending {method} request to {url} with data: {data}")
 
             # Raise an exception on HTTP error responses
             if response.status_code == 401:

@@ -103,7 +103,7 @@ class DynamoDB:
         if expression_values == {}:
             expression_values = {f":{k}": v for k, v in self.serialize_dynamo_item(updates).items()}
 
-        self.logger.info(f"Update d'un item dans la table DynamoDB : {updates}")
+        self.logger.debug(f"Update d'un item dans la table DynamoDB : {updates}")
         try:
             self.dynamo_client.update_item(
                 TableName=self.table_name,
@@ -123,7 +123,7 @@ class DynamoDB:
             return {"error": True, "message": "Nom de table non initialisé."}
 
         dynamo_item = self.serialize_dynamo_item(item)
-        self.logger.info(f"Enregistrement d'un item dans la table DynamoDB : {item}")
+        self.logger.info("Enregistrement d'un item dans la table DynamoDB")
         try:
             self.dynamo_client.put_item(
                 TableName=self.table_name,
