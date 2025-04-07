@@ -68,16 +68,29 @@ class DynamoDB:
         return self.deserialize_dynamo_item(raw_item)
 
 
-    def get_all_items_from_dynamo(self):
+    def get_all_items_from_dynamo(self, keys = {}):
         if self.table_name == "" or self.id_name == "":
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
         self.logger.info(f"Verification de l'existence d'items dans la table DynamoDB")
         try:
-            response = self.dynamo_client.scan(
-                TableName=self.table_name
-            )
+            # Préparer les paramètres pour le scan
+            scan_params = {
+                "TableName": self.table_name,
+            }
+
+            # Ajouter les expressions de filtres si 'keys' contient des données
+            if keys:
+                filter_expression = " AND ".join(f"{k} = :{k}" for k in keys.keys())
+                expression_values = {f":{k}": v for k, v in self.serialize_dynamo_item(keys).items()}
+
+                scan_params["FilterExpression"] = filter_expression
+                scan_params["ExpressionAttributeValues"] = expression_values
+
+            # Appeler le scan avec les paramètres modifiés
+            response = self.dynamo_client.scan(**scan_params)
+
         except ClientError as e:
             self.logger.error(f"Erreur lors de la recupération de l'item dans la table {self.table_name} DynamoDB : {e}")
             return {"error": True, "message": e}
