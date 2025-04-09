@@ -1,9 +1,11 @@
 import logging
 import os
 import io
+import uuid
 
 from boto3 import Session
 from botocore.exceptions import ClientError
+from boto3.s3.transfer import S3Transfer
 
 s3_region_name = os.getenv('AMAZON_REGION')
 
@@ -84,3 +86,23 @@ class S3Client:
             return None
 
         return response
+
+    def upload_byte_pdf_to_s3(self, byte_pdf, bucket_name, s3_id=None):
+        if s3_id is None:
+            s3_id = str(uuid.uuid1())
+
+        filepath = "/tmp/new_file.pdf"
+
+        with open(filepath, 'wb') as f:
+            f.write(byte_pdf.read())
+            f.close()
+
+        try:
+            transfer = S3Transfer(self.client)
+            transfer.upload_file(filepath, bucket_name, key=s3_id)
+        except Exception as error:
+            print(str(error))
+        finally:
+            os.remove(filepath)
+
+        return s3_id
