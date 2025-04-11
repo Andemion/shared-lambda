@@ -187,6 +187,13 @@ class DynamoDB:
                     full_item[key] = {"L": [{"S": v} for v in value]}
                 else:
                     raise TypeError(f"Le type de données dans la liste de l'attribut '{key}' n'est pas pris en charge.")
+            elif isinstance(value, set):  # Type Set (ensemble)
+                if all(isinstance(v, str) for v in value):  # Ensemble de chaînes
+                    full_item[key] = {"SS": list(value)}  # DynamoDB String Set
+                elif all(isinstance(v, int) for v in value):  # Ensemble d'entiers
+                    full_item[key] = {"NS": list(map(str, value))}  # DynamoDB Number Set
+                else:
+                    raise TypeError(f"Le type de données dans l'ensemble '{key}' n'est pas pris en charge.")
             else:
                 raise TypeError(f"Type de données non pris en charge pour l'attribut '{key}': {type(value)}")
         return full_item
@@ -207,6 +214,12 @@ class DynamoDB:
                 deserialized[key] = value["S"]
             elif "N" in value:  # Nombre
                 deserialized[key] = int(value["N"]) if value["N"].isdigit() else float(value["N"])
+            elif "SS" in value:  # String Set (ensemble de chaînes)
+                deserialized[key] = set(value["SS"])  # Convertir en un set Python
+            elif "NS" in value:  # Number Set (ensemble de nombres)
+                deserialized[key] = set(
+                    int(num) if num.isdigit() else float(num) for num in value["NS"]
+                )  # Convertir en un set Python avec les types appropriés
             elif "L" in value:  # Liste
                 deserialized[key] = [
                     self.deserialize_dynamo_item({"dummy": v})["dummy"] for v in value["L"]
