@@ -116,7 +116,7 @@ class DynamoDB:
         if expression_values == {}:
             expression_values = {f":{k}": v for k, v in self.serialize_dynamo_item(updates).items()}
 
-        self.logger.debug(f"Update d'un item dans la table DynamoDB : {updates}")
+        self.logger.info(f"Update de l'item {object_id} dans la table DynamoDB : {self.table_name} with object {updates} with expression {update_expression} and values {expression_values}")
         try:
             self.dynamo_client.update_item(
                 TableName=self.table_name,
