@@ -125,11 +125,28 @@ class BackendClient:
         self.logger.info(f"Récupération de la serialization des ObjectMetiers {object_metier_type} du projet où "
                          f"collection_id = {collection_id}")
         url = f"{self.projects_root_url}/{collection_id}/serialize-object-metiers/{object_metier_type}"
+        headers = {
+            'Authorization': f'Bearer {self.token}',
+            'Content-Type': 'application/json'
+        }
 
-        # response.json() directly parses response into Python dict
-        return requests.get(url).json()
+        try:
+            backend_response = requests.get(url, headers=headers)
+            backend_response.raise_for_status()  # this will raise an HTTPError if the HTTP request returned an unsuccessful status code
+        except requests.exceptions.HTTPError as errh:
+            if 400 <= backend_response.status_code < 500:
+                self.logger.error(f"Client Error - {backend_response.status_code} - {errh}, URL: {url}")
+            elif 500 <= backend_response.status_code < 600:
+                self.logger.error(f"Server Error - {backend_response.status_code} - {errh}, URL: {url}")
+        except requests.exceptions.ConnectionError as errc:
+            self.logger.error(f"Error Connecting: {errc}")
+        except requests.exceptions.Timeout as errt:
+            self.logger.error(f"Timeout Error: {errt}")
+        except requests.exceptions.RequestException as err:
+            self.logger.error(f"Something went wrong: {err}")
 
+        # If no Exception is raised, process the JSON response
+        if backend_response.ok:
+            return backend_response.json()
 
-
-
-
+        return None
