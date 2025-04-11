@@ -1,4 +1,5 @@
 import base64
+import json
 import logging
 import os
 import requests
@@ -13,6 +14,7 @@ class BackendClient:
         self.update_chunking_url = f'{os.getenv("RD_WEMBLEE_URL")}/v1/files/updateChunkingStatus'
         self.update_ocr_url = f'{os.getenv("RD_WEMBLEE_URL")}/v1/files/updateOCRStatus'
         self.update_extract_acte_url = f'{os.getenv("RD_WEMBLEE_URL")}/v1/objectmetiers/massupdate/fields'
+        self.projects_root_url = f'{os.getenv("RD_WEMBLEE_URL")}/v1/projects'
 
         ##########
         # Authentification pour obtenir le token
@@ -101,13 +103,11 @@ class BackendClient:
 
         return
 
-
     def update_chunking_status(self, update_payload):
 
         self.send_message_2_rd(update_payload, self.update_chunking_url)
         self.logger.info(f"Message consolidé d'update du statut de chunking envoyé.")
         return
-
 
     def update_extract_acte_responses(self, update_payload):
 
@@ -115,9 +115,21 @@ class BackendClient:
         self.logger.info(f"Message consolidé d'update des fields d'un objet métier envoyé.")
         return
 
-
     def update_ocr_status(self, update_payload):
 
         self.send_message_2_rd(update_payload, self.update_ocr_url)
         self.logger.info("Notification d'avancement envoyée avec succès.")
         return
+
+    def get_object_metiers_serialization(self, collection_id, object_metier_type):
+        self.logger.info(f"Récupération de la serialization des ObjectMetiers {object_metier_type} du projet où "
+                         f"collection_id = {collection_id}")
+        url = f"{self.projects_root_url}/{collection_id}/serialize-object-metiers/{object_metier_type}"
+
+        # response.json() directly parses response into Python dict
+        return requests.get(url).json()
+
+
+
+
+
