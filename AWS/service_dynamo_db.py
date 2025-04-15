@@ -30,14 +30,13 @@ class DynamoDB:
 
         for page in paginator.paginate():
             existing_tables.extend(page["TableNames"])
-            self.logger.info(f"Table list : {existing_tables}")
 
         if table_need not in existing_tables:
             self.logger.error(f"Table not in DynamoDB existing tables : {table_need}")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
         # Configuration des noms de la table et de l'attribut ID
-        self.logger.error(f"Table {table_need} find in DynamoDB")
+        self.logger.debug(f"Table {table_need} find in DynamoDB")
         self.table_name = table_need
         self.id_name = id_name
         return True
@@ -48,7 +47,7 @@ class DynamoDB:
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
-        self.logger.info(f"Verification de l'existence d'un item dans la table DynamoDB : {object_id}")
+        self.logger.debug(f"Verification de l'existence d'un item dans la table DynamoDB : {object_id}")
         try:
             response = self.dynamo_client.get_item(
                 TableName=self.table_name,
@@ -60,7 +59,7 @@ class DynamoDB:
 
         # Vérification de la présence de l'élément
         if "Item" not in response:
-            self.logger.info(f"Aucun élément trouvé avec ID '{object_id}'.")
+            self.logger.error(f"Aucun élément trouvé avec ID '{object_id}'.")
             return None
 
         # Désérialisation de l'élément
@@ -73,7 +72,7 @@ class DynamoDB:
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
-        self.logger.info(f"Verification de l'existence d'items dans la table DynamoDB")
+        self.logger.debug(f"Verification de l'existence d'items dans la table DynamoDB")
         try:
             # Préparer les paramètres pour le scan
             scan_params = {
@@ -99,7 +98,7 @@ class DynamoDB:
 
         # Vérification de la présence de l'élément
         if len(items) == 0:
-            self.logger.info(f"Aucun élément trouvé.")
+            self.logger.error(f"Aucun éléments trouvés.")
             return None
 
         # Désérialisation de l'élément
@@ -136,7 +135,7 @@ class DynamoDB:
             return {"error": True, "message": "Nom de table non initialisé."}
 
         dynamo_item = self.serialize_dynamo_item(item)
-        self.logger.info("Enregistrement d'un item dans la table DynamoDB")
+        self.logger.debug("Enregistrement d'un item dans la table DynamoDB")
         try:
             self.dynamo_client.put_item(
                 TableName=self.table_name,
@@ -153,7 +152,7 @@ class DynamoDB:
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
-        self.logger.info(f"Tentative de suppression de l'item {object_id} dans la table {self.table_name}.")
+        self.logger.debug(f"Tentative de suppression de l'item {object_id} dans la table {self.table_name}.")
         try:
             self.dynamo_client.delete_item(
                 TableName=self.table_name,
@@ -167,7 +166,7 @@ class DynamoDB:
 
 
     def serialize_dynamo_item(self, item: Dict[str, Any]):
-        self.logger.info("Serialize le json en objet DynamoDB")
+        self.logger.debug("Serialize le json en objet DynamoDB")
         full_item = {}
 
         for key, value in item.items():
@@ -205,7 +204,7 @@ class DynamoDB:
         :param dynamo_item: Objet DynamoDB brut.
         :return: Dictionnaire Python natif.
         """
-        self.logger.info("Deserialize le json en objet DynamoDB")
+        self.logger.debug("Deserialize le json en objet DynamoDB")
         deserialized = {}
 
         for key, value in dynamo_item.items():
