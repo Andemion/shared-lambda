@@ -125,7 +125,10 @@ class DynamoDB:
             )
         except ClientError as e:
             self.logger.error(f"Erreur lors de l'update de l'item {object_id} dans la table {self.table_name} DynamoDB : {e}")
-            return {"error": True, "message": e}
+            # Extraire un message lisible de l'erreur ClientError
+            error_code = e.response.get("Error", {}).get("Code", "Unknown")
+            error_message = e.response.get("Error", {}).get("Message", "")
+            return {"error": True, "message": f"{error_code}: {error_message}",}
         return True
 
 
