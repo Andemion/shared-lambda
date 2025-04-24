@@ -82,7 +82,7 @@ def get_open_search_client_v2(es_index: str, logger: logging.Logger) -> Opensear
     return OpensearchClientV2(es_index, logger)
 
 
-def get_dynamo_db_client(session: Session, logger: logging.Logger) -> DynamoDB:
+def get_dynamo_db_resource(session: Session, logger: logging.Logger) -> DynamoDB:
     return DynamoDB(session, logger)
 
 def get_step_functions_client(session: Session, logger: logging.Logger) -> StepFunctionsClient:
