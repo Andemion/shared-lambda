@@ -21,6 +21,7 @@ class DynamoDB:
             raise ValueError("La variable d'environnement 'AMAZON_REGION' doit être définie.")
 
         self.dynamo_resource = aws_session.resource("dynamodb", region_name=region)
+        self.table = None
         self.table_name = ""
         self.id_name = ""
         self.logger = logger
@@ -28,8 +29,8 @@ class DynamoDB:
 
     def set_table_and_id_name(self, table_need, id_name):
         try:
-            table = self.dynamo_resource.Table(table_need)
-            table.load()  # Vérifie si la table existe
+            self.table = self.dynamo_resource.Table(table_need)
+            self.table.load()  # Vérifie si la table existe
             self.table_name = table_need
             self.id_name = id_name
             self.logger.debug(f"Table {table_need} trouvée dans DynamoDB.")
@@ -45,9 +46,8 @@ class DynamoDB:
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
         self.logger.debug(f"Verification de l'existence d'un item dans la table DynamoDB : {object_id}")
-        table = self.dynamo_resource.Table(self.table_name)
         try:
-            response = table.get_item(Key={self.id_name: object_id})
+            response = self.table.get_item(Key={self.id_name: object_id})
             return response.get("Item", None)  # Retourne directement l'élément (si trouvé)
         except Exception as e:
             self.logger.error(f"Erreur lors de la récupération de {object_id} : {e}")
@@ -55,18 +55,17 @@ class DynamoDB:
 
 
     def get_all_items_from_dynamo(self, keys = {}):
-        table = self.dynamo_resource.Table(self.table_name)
         try:
             if keys:
                 filter_expression = " AND ".join(f"{k} = :{k}" for k in keys.keys())
                 expression_values = {f":{k}": v for k, v in keys.items()}
 
-                response = table.scan(
+                response = self.table.scan(
                     FilterExpression=filter_expression,
                     ExpressionAttributeValues=expression_values
                 )
             else:
-                response = table.scan()
+                response = self.table.scan()
 
             items = response.get("Items", [])
             if not items:
@@ -84,12 +83,11 @@ class DynamoDB:
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
-        table = self.dynamo_resource.Table(self.table_name)
         try:
             update_expression = "SET " + ", ".join(f"{k} = :{k}" for k in updates.keys())
             expression_values = {f":{k}": v for k, v in updates.items()}
 
-            table.update_item(
+            self.table.update_item(
                 Key={self.id_name: object_id},
                 UpdateExpression=update_expression,
                 ExpressionAttributeValues=expression_values,
@@ -105,11 +103,9 @@ class DynamoDB:
             self.logger.error(f"nom de table non initialisé")
             return {"error": True, "message": "Nom de table non initialisé."}
 
-        dynamo_item = self.serialize_dynamo_item(item)
         self.logger.debug("Enregistrement d'un item dans la table DynamoDB")
-        table = self.dynamo_resource.Table(self.table_name)
         try:
-            table.put_item(Item=item)
+            self.table.put_item(Item=item)
             return item
         except Exception as e:
             self.logger.error(f"Erreur lors de l'insertion : {e}")
@@ -122,9 +118,8 @@ class DynamoDB:
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
         self.logger.debug(f"Tentative de suppression de l'item {object_id} dans la table {self.table_name}.")
-        table = self.dynamo_resource.Table(self.table_name)
         try:
-            table.delete_item(Key={self.id_name: object_id})
+            self.table.delete_item(Key={self.id_name: object_id})
             return {"error": False, "message": f"Item {object_id} deleted for table {self.table_name}"}
         except Exception as e:
             self.logger.error(f"Erreur : {e}")
@@ -141,7 +136,7 @@ class DynamoDB:
         """
         try:
             # Insérer le job avec req_count / completed_count initialisé à 0
-            self.dynamo_resource.put_item(
+            self.table.put_item(
                 Item={
                     'job_id': f"JOB#{job_id}",  # Partition Key
                     'sk': f"JOB#{job_id}",  # Sort Key identifiant le job
@@ -165,7 +160,7 @@ class DynamoDB:
         """
         try:
             # Insérer une nouvelle requête
-            self.dynamo_resource.put_item(
+            self.table.put_item(
                 Item={
                     'job_id': f"JOB#{job_id}",  # Partition Key
                     'sk': f"REQUEST#{url}",  # Sort Key unique pour la requête
@@ -177,7 +172,7 @@ class DynamoDB:
                 # Empêche d'écraser une ligne existante
             )
             # Met à jour le compteur de requêtes associé au job
-            self.dynamo_resource.update_item(
+            self.table.update_item(
                 Key={
                     'job_id': f"JOB#{job_id}",
                     'sk': f"JOB#{job_id}"
@@ -197,7 +192,7 @@ class DynamoDB:
         :param job_id: Identifiant du job
         """
         try:
-            response = self.dynamo_resource.query(
+            response = self.table.query(
                 KeyConditionExpression=Key('job_id').eq(f"JOB#{job_id}")
             )
             return response['Items']
@@ -212,7 +207,7 @@ class DynamoDB:
         :return: liste des éléments (job et requêtes)
         """
         try:
-            response = self.dynamo_resource.query(
+            response = self.table.query(
                 KeyConditionExpression=Key('job_id').eq(f"JOB#{job_id}")
             )
             items = response['Items']
@@ -232,7 +227,7 @@ class DynamoDB:
         """
         try:
             # Mise à jour du statut et du nombre de tentatives
-            response = self.dynamo_resource.update_item(
+            response = self.table.update_item(
                 Key={
                     'job_id': f"JOB#{job_id}",
                     'sk': f"REQUEST#{url}"
@@ -257,7 +252,7 @@ class DynamoDB:
         :param job_id: identifiant du job
         """
         try:
-            response = self.dynamo_resource.get_item(
+            response = self.table.get_item(
                 Key={
                     'job_id': f"JOB#{job_id}",
                     'sk': f"JOB#{job_id}"
