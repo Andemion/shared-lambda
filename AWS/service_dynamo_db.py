@@ -204,3 +204,53 @@ class DynamoDB:
         except Exception as e:
             print(f"Erreur : {str(e)}")
             return None
+
+    def update_request_status(self, job_id, url, status_code, retry_increment=1):
+        """
+        Mettre à jour le statut et incrémenter les tentatives d'une requête.
+        :param job_id: identifiant du job
+        :param url: URL correspondant à la requête
+        :param status_code: nouveau code de statut HTTP
+        :param retry_increment: incrément du compteur de tentatives (par défaut 1)
+        """
+        try:
+            # Mise à jour du statut et du nombre de tentatives
+            response = self.dynamo_resource.update_item(
+                Key={
+                    'job_id': f"JOB#{job_id}",
+                    'sk': f"REQUEST#{url}"
+                },
+                UpdateExpression="""
+                    SET status_code = :status_code,
+                        retry_count = retry_count + :retry_increment
+                """,
+                ExpressionAttributeValues={
+                    ':status_code': status_code,
+                    ':retry_increment': retry_increment
+                },
+                ReturnValues='UPDATED_NEW'
+            )
+            print(f"Requête mise à jour : {response['Attributes']}")
+        except Exception as e:
+            print(f"Erreur lors de la mise à jour de la requête : {e}")
+
+    def get_job_status(self, job_id):
+        """
+        Récupérer le statut d'un job.
+        :param job_id: identifiant du job
+        """
+        try:
+            response = self.dynamo_resource.get_item(
+                Key={
+                    'job_id': f"JOB#{job_id}",
+                    'sk': f"JOB#{job_id}"
+                }
+            )
+            item = response.get('Item')
+            if item:
+                print(f"Statut du Job {job_id} : {item['status']}")
+                return item
+            else:
+                print(f"Aucun job trouvé pour {job_id}")
+        except Exception as e:
+            print(f"Erreur lors de la récupération du statut du job : {e}")
