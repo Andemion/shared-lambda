@@ -3,6 +3,7 @@ import os
 from typing import Dict, Any
 from botocore.exceptions import ClientError
 from boto3 import Session
+from boto3.dynamodb.conditions import Key
 
 class DynamoDB:
     def __init__(self, aws_session: Session, logger: logging.Logger):
@@ -14,6 +15,7 @@ class DynamoDB:
         :param logger: Logger pour consigner les événements.
         """
         region = os.getenv('AMAZON_REGION')
+        jobsTable = os.getenv('JOBS_TABLE')
 
         if not region :
             raise ValueError("La variable d'environnement 'AMAZON_REGION' doit être définie.")
@@ -22,6 +24,7 @@ class DynamoDB:
         self.table_name = ""
         self.id_name = ""
         self.logger = logger
+        self.jobsTable = jobsTable
 
     def set_table_and_id_name(self, table_need, id_name):
         # Gérer la pagination sur les tables existantes
@@ -207,3 +210,77 @@ class DynamoDB:
             else:
                 raise ValueError(f"Type non supporté dans DynamoDB: {value}")
         return deserialized
+
+
+    # Gestion des jobs globaux
+
+
+    def add_job(self, job_id):
+        """
+        Ajouter un job à la table DynamoDB
+        :param job_id: Identifiant unique du job
+        """
+        try:
+            # Insérer le job avec req_count / completed_count initialisé à 0
+            self.dynamo_client.put_item(
+                Item={
+                    'job_id': f"JOB#{job_id}",  # Partition Key
+                    'sk': f"JOB#{job_id}",  # Sort Key identifiant le job
+                    'type': 'job',  # Type: job
+                    'req_count': 0,  # Nombre total de requêtes associées
+                    'completed_count': 0,  # Nombre de requêtes complètes
+                    'status': 'pending'  # Statut initial du job
+                }
+            )
+            print(f"Job ajouté avec succès : {job_id}")
+        except Exception as e:
+            print(f"Erreur lors de l'ajout du job : {str(e)}")
+
+
+    def add_request(self, job_id, url):
+        """
+        Ajouter une nouvelle requête (request) associée à un job
+        :param job_id: Identifiant du job
+        :param url: URL unique (utilisée comme Sort Key de la requête)
+        """
+        try:
+            # Insérer une nouvelle requête
+            self.dynamo_client.put_item(
+                Item={
+                    'job_id': f"JOB#{job_id}",  # Partition Key
+                    'sk': f"REQUEST#{url}",  # Sort Key unique pour la requête
+                    'type': 'request',  # Type: request
+                    'status_code': None,  # Status non déterminé (initialement)
+                    'retry_count': 0  # Nombre de tentatives initial
+                },
+                ConditionExpression="attribute_not_exists(job_id) AND attribute_not_exists(sk)"
+                # Empêche d'écraser une ligne existante
+            )
+            # Met à jour le compteur de requêtes associé au job
+            self.dynamo_client.update_item(
+                Key={
+                    'job_id': f"JOB#{job_id}",
+                    'sk': f"JOB#{job_id}"
+                },
+                UpdateExpression="SET req_count = req_count + :increment",
+                ExpressionAttributeValues={
+                    ":increment": 1
+                }
+            )
+            print(f"Requête ajoutée au Job ID {job_id}, URL : {url}.")
+        except Exception as e:
+            print(f"Erreur lors de l'ajout de la requête : {str(e)}")
+
+    def get_job_and_requests(self, job_id):
+        """
+        Récupère un job et toutes ses requêtes
+        :param job_id: Identifiant du job
+        """
+        try:
+            response = self.dynamo_client.query(
+                KeyConditionExpression=Key('job_id').eq(f"JOB#{job_id}")
+            )
+            return response['Items']
+        except Exception as e:
+            print(f"Erreur : {str(e)}")
+            return None
