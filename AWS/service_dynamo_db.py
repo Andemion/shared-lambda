@@ -205,6 +205,23 @@ class DynamoDB:
             print(f"Erreur : {str(e)}")
             return None
 
+    def get_requests_for_job(self, job_id):
+        """
+        Récupérer toutes les requêtes associées à un job donné.
+        :param job_id: identifiant du job
+        :return: liste des éléments (job et requêtes)
+        """
+        try:
+            response = self.dynamo_resource.query(
+                KeyConditionExpression=Key('job_id').eq(f"JOB#{job_id}")
+            )
+            items = response['Items']
+            print(f"Trouvez {len(items)} éléments associés au Job {job_id}.")
+            return items
+        except Exception as e:
+            print(f"Erreur lors de la récupération des requêtes : {e}")
+            return None
+
     def update_request_status(self, job_id, url, status_code, retry_increment=1):
         """
         Mettre à jour le statut et incrémenter les tentatives d'une requête.
