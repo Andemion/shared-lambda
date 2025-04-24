@@ -40,8 +40,6 @@ class KinesisClient:
         return push_response
 
 
-
-
     def publish_kinesis_event_with_backoff(self, payload, max_attempts=5):
         """
         Publie un événement Kinesis avec un système de backoff exponentiel.
@@ -83,3 +81,6 @@ class KinesisClient:
 
         if not success:
             self.logger.error("Failed to send event to Kinesis after maximum retry attempts.")
+
+
+

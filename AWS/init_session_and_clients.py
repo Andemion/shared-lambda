@@ -1,9 +1,10 @@
 import logging
 import os
-
 import boto3
+
 from boto3 import Session
 from botocore.client import BaseClient
+
 from shared.AWS.s3 import S3Client
 from shared.AWS.service_kinesis import KinesisClient
 from shared.AWS.service_lambda import LambdaClient
@@ -14,6 +15,7 @@ from shared.AWS.service_sqs import SQSClient
 from shared.AWS.service_ecs import ECSClient
 from shared.AWS.service_sns import SNSClient
 from shared.AWS.service_dynamo_db import DynamoDB
+from shared.AWS.service_step_function import StepFunctionsClient
 
 
 def get_session(logger: logging.Logger) -> Session:
@@ -82,3 +84,6 @@ def get_open_search_client_v2(es_index: str, logger: logging.Logger) -> Opensear
 
 def get_dynamo_db_client(session: Session, logger: logging.Logger) -> DynamoDB:
     return DynamoDB(session, logger)
+
+def get_step_functions_client(session: Session, logger: logging.Logger) -> StepFunctionsClient:
+    return StepFunctionsClient(session, logger)

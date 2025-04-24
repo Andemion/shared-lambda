@@ -33,14 +33,13 @@ class DynamoDB:
 
         for page in paginator.paginate():
             existing_tables.extend(page["TableNames"])
-            self.logger.info(f"Table list : {existing_tables}")
 
         if table_need not in existing_tables:
             self.logger.error(f"Table not in DynamoDB existing tables : {table_need}")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
         # Configuration des noms de la table et de l'attribut ID
-        self.logger.error(f"Table {table_need} find in DynamoDB")
+        self.logger.debug(f"Table {table_need} find in DynamoDB")
         self.table_name = table_need
         self.id_name = id_name
         return True
@@ -51,7 +50,7 @@ class DynamoDB:
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
-        self.logger.info(f"Verification de l'existence d'un item dans la table DynamoDB : {object_id}")
+        self.logger.debug(f"Verification de l'existence d'un item dans la table DynamoDB : {object_id}")
         try:
             response = self.dynamo_client.get_item(
                 TableName=self.table_name,
@@ -63,7 +62,7 @@ class DynamoDB:
 
         # Vérification de la présence de l'élément
         if "Item" not in response:
-            self.logger.info(f"Aucun élément trouvé avec ID '{object_id}'.")
+            self.logger.error(f"Aucun élément trouvé avec ID '{object_id}'.")
             return None
 
         # Désérialisation de l'élément
@@ -71,16 +70,29 @@ class DynamoDB:
         return self.deserialize_dynamo_item(raw_item)
 
 
-    def get_all_items_from_dynamo(self):
+    def get_all_items_from_dynamo(self, keys = {}):
         if self.table_name == "" or self.id_name == "":
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
-        self.logger.info(f"Verification de l'existence d'items dans la table DynamoDB")
+        self.logger.debug(f"Verification de l'existence d'items dans la table DynamoDB")
         try:
-            response = self.dynamo_client.scan(
-                TableName=self.table_name
-            )
+            # Préparer les paramètres pour le scan
+            scan_params = {
+                "TableName": self.table_name,
+            }
+
+            # Ajouter les expressions de filtres si 'keys' contient des données
+            if keys:
+                filter_expression = " AND ".join(f"{k} = :{k}" for k in keys.keys())
+                expression_values = {f":{k}": v for k, v in self.serialize_dynamo_item(keys).items()}
+
+                scan_params["FilterExpression"] = filter_expression
+                scan_params["ExpressionAttributeValues"] = expression_values
+
+            # Appeler le scan avec les paramètres modifiés
+            response = self.dynamo_client.scan(**scan_params)
+
         except ClientError as e:
             self.logger.error(f"Erreur lors de la recupération de l'item dans la table {self.table_name} DynamoDB : {e}")
             return {"error": True, "message": e}
@@ -89,7 +101,7 @@ class DynamoDB:
 
         # Vérification de la présence de l'élément
         if len(items) == 0:
-            self.logger.info(f"Aucun élément trouvé.")
+            self.logger.error(f"Aucun éléments trouvés.")
             return None
 
         # Désérialisation de l'élément
@@ -106,7 +118,7 @@ class DynamoDB:
         if expression_values == {}:
             expression_values = {f":{k}": v for k, v in self.serialize_dynamo_item(updates).items()}
 
-        self.logger.debug(f"Update d'un item dans la table DynamoDB : {updates}")
+        self.logger.info(f"Update de l'item {object_id} dans la table DynamoDB : {self.table_name} with object {updates} with expression {update_expression} and values {expression_values}")
         try:
             self.dynamo_client.update_item(
                 TableName=self.table_name,
@@ -116,7 +128,10 @@ class DynamoDB:
             )
         except ClientError as e:
             self.logger.error(f"Erreur lors de l'update de l'item {object_id} dans la table {self.table_name} DynamoDB : {e}")
-            return {"error": True, "message": e}
+            # Extraire un message lisible de l'erreur ClientError
+            error_code = e.response.get("Error", {}).get("Code", "Unknown")
+            error_message = e.response.get("Error", {}).get("Message", "")
+            return {"error": True, "message": f"{error_code}: {error_message}",}
         return True
 
 
@@ -126,7 +141,7 @@ class DynamoDB:
             return {"error": True, "message": "Nom de table non initialisé."}
 
         dynamo_item = self.serialize_dynamo_item(item)
-        self.logger.info("Enregistrement d'un item dans la table DynamoDB")
+        self.logger.debug("Enregistrement d'un item dans la table DynamoDB")
         try:
             self.dynamo_client.put_item(
                 TableName=self.table_name,
@@ -143,7 +158,7 @@ class DynamoDB:
             self.logger.error(f"nom de table et/ou nom d'id non initialisé")
             return {"error": True, "message": "nom de table et nom d'id non initialisé"}
 
-        self.logger.info(f"Tentative de suppression de l'item {object_id} dans la table {self.table_name}.")
+        self.logger.debug(f"Tentative de suppression de l'item {object_id} dans la table {self.table_name}.")
         try:
             self.dynamo_client.delete_item(
                 TableName=self.table_name,
@@ -157,7 +172,7 @@ class DynamoDB:
 
 
     def serialize_dynamo_item(self, item: Dict[str, Any]):
-        self.logger.info("Serialize le json en objet DynamoDB")
+        self.logger.debug("Serialize le json en objet DynamoDB")
         full_item = {}
 
         for key, value in item.items():
@@ -177,6 +192,13 @@ class DynamoDB:
                     full_item[key] = {"L": [{"S": v} for v in value]}
                 else:
                     raise TypeError(f"Le type de données dans la liste de l'attribut '{key}' n'est pas pris en charge.")
+            elif isinstance(value, set):  # Type Set (ensemble)
+                if all(isinstance(v, str) for v in value):  # Ensemble de chaînes
+                    full_item[key] = {"SS": list(value)}  # DynamoDB String Set
+                elif all(isinstance(v, int) for v in value):  # Ensemble d'entiers
+                    full_item[key] = {"NS": list(map(str, value))}  # DynamoDB Number Set
+                else:
+                    raise TypeError(f"Le type de données dans l'ensemble '{key}' n'est pas pris en charge.")
             else:
                 raise TypeError(f"Type de données non pris en charge pour l'attribut '{key}': {type(value)}")
         return full_item
@@ -188,7 +210,7 @@ class DynamoDB:
         :param dynamo_item: Objet DynamoDB brut.
         :return: Dictionnaire Python natif.
         """
-        self.logger.info("Deserialize le json en objet DynamoDB")
+        self.logger.debug("Deserialize le json en objet DynamoDB")
         deserialized = {}
 
         for key, value in dynamo_item.items():
@@ -197,6 +219,12 @@ class DynamoDB:
                 deserialized[key] = value["S"]
             elif "N" in value:  # Nombre
                 deserialized[key] = int(value["N"]) if value["N"].isdigit() else float(value["N"])
+            elif "SS" in value:  # String Set (ensemble de chaînes)
+                deserialized[key] = set(value["SS"])  # Convertir en un set Python
+            elif "NS" in value:  # Number Set (ensemble de nombres)
+                deserialized[key] = set(
+                    int(num) if num.isdigit() else float(num) for num in value["NS"]
+                )  # Convertir en un set Python avec les types appropriés
             elif "L" in value:  # Liste
                 deserialized[key] = [
                     self.deserialize_dynamo_item({"dummy": v})["dummy"] for v in value["L"]
