@@ -133,10 +133,11 @@ class DynamoDB:
     # Gestion des jobs globaux
 
 
-    def add_job(self, job_id):
+    def add_job(self, job_id, job_task):
         """
-        Ajouter un job à la table DynamoDB
-        :param job_id: Identifiant unique du job
+        Ajouter un job dans DynamoDB.
+        :param job_id: identifiant unique du job
+        :param job_task: Nom de la tâche à effectuer sur le job
         """
         try:
             # Insérer le job avec req_count / completed_count initialisé à 0
@@ -145,6 +146,7 @@ class DynamoDB:
                     'job_id': f"JOB#{job_id}",  # Partition Key
                     'sk': f"JOB#{job_id}",  # Sort Key identifiant le job
                     'type': 'job',  # Type: job
+                    'job_task' : job_task,
                     'req_count': 0,  # Nombre total de requêtes associées
                     'completed_count': 0,  # Nombre de requêtes complètes
                     'status': 'pending'  # Statut initial du job
