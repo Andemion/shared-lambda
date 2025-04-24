@@ -222,7 +222,7 @@ class DynamoDB:
         Mettre à jour le statut et incrémenter les tentatives d'une requête.
         :param job_id: identifiant du job
         :param url: URL correspondant à la requête
-        :param status_code: nouveau code de statut HTTP
+        :param status_code: nouveau code de statut
         :param retry_increment: incrément du compteur de tentatives (par défaut 1)
         """
         try:
@@ -242,6 +242,20 @@ class DynamoDB:
                 },
                 ReturnValues='UPDATED_NEW'
             )
+
+            # Si status_code est défini, incrémenter completed_count du job
+            if status_code:
+                self.table.update_item(
+                    Key={
+                        'job_id': f"JOB#{job_id}",
+                        'sk': f"JOB#{job_id}"
+                    },
+                    UpdateExpression="SET completed_count = completed_count + :increment",
+                    ExpressionAttributeValues={
+                        ":increment": 1
+                    }
+                )
+
             print(f"Requête mise à jour : {response['Attributes']}")
         except Exception as e:
             print(f"Erreur lors de la mise à jour de la requête : {e}")
