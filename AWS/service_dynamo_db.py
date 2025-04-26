@@ -138,40 +138,43 @@ class DynamoDB:
             # Insérer le job avec req_count / completed_count initialisé à 0
             self.table.put_item(
                 Item={
-                    'job_id': f"JOB#{job_id}",  # Partition Key
-                    'sk': f"JOB#{job_id}",  # Sort Key identifiant le job
-                    'type': 'job',  # Type: job
-                    'job_task' : job_task,
-                    'req_count': 0,  # Nombre total de requêtes associées
-                    'completed_count': 0,  # Nombre de requêtes complètes
-                    'status': 'pending'  # Statut initial du job
+                    'job_id': f"JOB#{job_id}",
+                    'sk': f"JOB#{job_id}",
+                    'type': 'job',
+                    'job_task': job_task,
+                    'req_count': 0,
+                    'completed_count': 0,
+                    'req_generating_other_requests_count': 0,  # Nouvelle colonne pour compteur de requêtes génératrices
+                    'req_generating_other_requests_completed': 0,
+                    # Nouvelle colonne pour compteur des génératrices terminées
+                    'status': 'pending'
                 }
             )
-            print(f"Job ajouté avec succès : {job_id}")
+            self.logger.info(f"Job ajouté avec succès : {job_id}")
         except Exception as e:
-            print(f"Erreur lors de l'ajout du job : {str(e)}")
+            self.logger.info(f"Erreur lors de l'ajout du job : {str(e)}")
 
 
-    def add_request(self, job_id, url):
+    def add_request(self, job_id, url, is_generating=False):
         """
         Ajouter une nouvelle requête (request) associée à un job
         :param job_id: Identifiant du job
         :param url: URL unique (utilisée comme Sort Key de la requête)
+        :param is_generating: indique sur la requête est de type génératrice de nouvelles requêtes
         """
         try:
-            # Insérer une nouvelle requête
             self.table.put_item(
                 Item={
-                    'job_id': f"JOB#{job_id}",  # Partition Key
-                    'sk': f"REQUEST#{url}",  # Sort Key unique pour la requête
-                    'type': 'request',  # Type: request
-                    'status_code': None,  # Status non déterminé (initialement)
-                    'retry_count': 0  # Nombre de tentatives initial
+                    'job_id': f"JOB#{job_id}",
+                    'sk': f"REQUEST#{url}",
+                    'type': 'request',
+                    'status_code': None,
+                    'retry_count': 0,
+                    'req_generating_other_request': is_generating,  # Identifie si request est génératrice
+                    'generation_completed': False  # Statut de la génération
                 },
                 ConditionExpression="attribute_not_exists(job_id) AND attribute_not_exists(sk)"
-                # Empêche d'écraser une ligne existante
             )
-            # Met à jour le compteur de requêtes associé au job
             self.table.update_item(
                 Key={
                     'job_id': f"JOB#{job_id}",
@@ -182,9 +185,24 @@ class DynamoDB:
                     ":increment": 1
                 }
             )
-            print(f"Requête ajoutée au Job ID {job_id}, URL : {url}.")
+            self.logger.info(f"Requête ajoutée pour Job : {job_id}, URL : {url}.")
+            if is_generating:
+                # Mise à jour du nombre de requêtes génératrices dans le job
+                self.table.update_item(
+                    Key={
+                        'job_id': f"JOB#{job_id}",
+                        'sk': f"JOB#{job_id}"
+                    },
+                    UpdateExpression="""
+                           SET req_generating_other_requests_count = req_generating_other_requests_count + :gen_increment
+                       """,
+                    ExpressionAttributeValues={
+                        ':gen_increment': 1
+                    }
+                )
+                self.logger.info(f"Statistiques mises à jour pour le job {job_id}")
         except Exception as e:
-            print(f"Erreur lors de l'ajout de la requête : {str(e)}")
+            self.logger.info(f"Erreur lors de l'ajout de la requête : {str(e)}")
 
     def get_job_and_requests(self, job_id):
         """
@@ -197,7 +215,7 @@ class DynamoDB:
             )
             return response['Items']
         except Exception as e:
-            print(f"Erreur : {str(e)}")
+            self.logger.info(f"Erreur : {str(e)}")
             return None
 
     def get_requests_for_job(self, job_id):
@@ -211,18 +229,19 @@ class DynamoDB:
                 KeyConditionExpression=Key('job_id').eq(f"JOB#{job_id}")
             )
             items = response['Items']
-            print(f"Trouvez {len(items)} éléments associés au Job {job_id}.")
+            self.logger.info(f"Trouvez {len(items)} éléments associés au Job {job_id}.")
             return items
         except Exception as e:
-            print(f"Erreur lors de la récupération des requêtes : {e}")
+            self.logger.info(f"Erreur lors de la récupération des requêtes : {e}")
             return None
 
-    def update_request_status(self, job_id, url, status_code, retry_increment=1):
+    def update_request_status(self, job_id, url, status_code, is_generation_completed=False, retry_increment=1):
         """
         Mettre à jour le statut et incrémenter les tentatives d'une requête.
         :param job_id: identifiant du job
         :param url: URL correspondant à la requête
         :param status_code: nouveau code de statut
+        :param is_generation_completed: True si la requête était génératrice de nouvelles requêtes et que la génération est terminée
         :param retry_increment: incrément du compteur de tentatives (par défaut 1)
         """
         try:
@@ -255,10 +274,26 @@ class DynamoDB:
                         ":increment": 1
                     }
                 )
+            # Si la requête était génératrice et qu'elle a fini de générer alors on met à jour les compteur du job
+            if is_generation_completed:
+                self.table.update_item(
+                    Key={
+                        'job_id': f"JOB#{job_id}",
+                        'sk': f"JOB#{job_id}"
+                    },
+                    UpdateExpression="""
+                           SET req_generating_other_requests_completed = req_generating_other_requests_completed + :comp_increment
+                       """,
+                    ExpressionAttributeValues={
+                        ':comp_increment': 1
+                    }
+                )
+                self.logger.info(f"Statistiques mises à jour pour le job {job_id}")
+            self.logger.info(f"Requête {url} mise à jour pour Job {job_id}.")
 
-            print(f"Requête mise à jour : {response['Attributes']}")
+            self.logger.info(f"Requête mise à jour : {response['Attributes']}")
         except Exception as e:
-            print(f"Erreur lors de la mise à jour de la requête : {e}")
+            self.logger.info(f"Erreur lors de la mise à jour de la requête : {e}")
 
     def get_job_status(self, job_id):
         """
@@ -274,9 +309,11 @@ class DynamoDB:
             )
             item = response.get('Item')
             if item:
-                print(f"Statut du Job {job_id} : {item['status']}")
+                self.logger.info(f"Statut du Job {job_id} : {item['status']}")
+                self.logger.info(f"Requêtes génératrices en cours : {item.get('req_generating_other_requests_count', 0)}")
+                self.logger.info(f"Requêtes génératrices terminées : {item.get('req_generating_other_requests_completed', 0)}")
                 return item
             else:
-                print(f"Aucun job trouvé pour {job_id}")
+                self.logger.info(f"Aucun job trouvé pour {job_id}")
         except Exception as e:
-            print(f"Erreur lors de la récupération du statut du job : {e}")
+            self.logger.info(f"Erreur lors de la récupération du statut du job : {e}")
