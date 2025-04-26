@@ -274,6 +274,36 @@ class DynamoDB:
                         ":increment": 1
                     }
                 )
+            self.logger.info(f"Requête {url} mise à jour pour Job {job_id}.")
+
+            self.logger.info(f"Requête mise à jour : {response['Attributes']}")
+        except Exception as e:
+            self.logger.info(f"Erreur lors de la mise à jour de la requête : {e}")
+
+    def update_request_generation_status(self, job_id, url, is_generation_completed=False):
+        """
+        Mettre à jour le statut et incrémenter les tentatives d'une requête.
+        :param job_id: identifiant du job
+        :param url: URL correspondant à la requête
+        :param status_code: nouveau code de statut
+        :param is_generation_completed: True si la requête était génératrice de nouvelles requêtes et que la génération est terminée
+        :param retry_increment: incrément du compteur de tentatives (par défaut 1)
+        """
+        try:
+            # Mise à jour du statut et du nombre de tentatives
+            response = self.table.update_item(
+                Key={
+                    'job_id': f"JOB#{job_id}",
+                    'sk': f"REQUEST#{url}"
+                },
+                UpdateExpression="""
+                    SET generation_completed = :generation_completed
+                """,
+                ExpressionAttributeValues={
+                    ':generation_completed': is_generation_completed
+                },
+                ReturnValues='UPDATED_NEW'
+            )
             # Si la requête était génératrice et qu'elle a fini de générer alors on met à jour les compteur du job
             if is_generation_completed:
                 self.table.update_item(
