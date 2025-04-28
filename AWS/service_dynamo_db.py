@@ -347,3 +347,22 @@ class DynamoDB:
                 self.logger.info(f"Aucun job trouvé pour {job_id}")
         except Exception as e:
             self.logger.info(f"Erreur lors de la récupération du statut du job : {e}")
+
+
+    def fetch_finished_jobs(self):
+        """
+        Récupère tous les jobs avec type='job' et status='finished' depuis DynamoDB.
+        """
+
+        try:
+            # Requêtes utilisant les conditions
+            response = self.table.scan(
+                FilterExpression=Key('type').eq('job') & Key('status').eq('finished')
+            )
+            return response.get("Items", [])
+        except ClientError as e:
+            self.logger.error(f"Erreur lors de la récupération des jobs : {e.response['Error']['Message']}")
+            return []
+        except Exception as e:
+            self.logger.error(f"Erreur inconnue lors de la récupération des jobs : {e}")
+            return []
