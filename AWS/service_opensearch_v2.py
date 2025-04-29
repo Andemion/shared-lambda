@@ -31,6 +31,7 @@ class OpensearchClientV2:
     DOC_ENDPOINT = "/_doc"
     SEARCH_ENDPOINT = "/_search"
     UPDATE_ENDPOINT = "/_update"
+    COUNT_ENDPOINT = "/_count"
 
     def __init__(self, index_name=None, logger=None):
         """
@@ -127,6 +128,16 @@ class OpensearchClientV2:
             return self._send_request("POST", self.SEARCH_ENDPOINT, data=query)
         except OpenSearchException as e:
             self.logger.error(f"Failed to search documents: {str(e)}")
+            raise
+
+    def count_documents(self, query):
+        """Count documents in the OpenSearch index."""
+        if not query:
+            raise ValueError("Search query cannot be empty.")
+        try:
+            return self._send_request("POST", self.COUNT_ENDPOINT, data=query)
+        except OpenSearchException as e:
+            self.logger.error(f"Failed to count documents: {str(e)}")
             raise
 
     def search_all_documents(self, query=None, size=1000):
