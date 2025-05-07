@@ -235,13 +235,12 @@ class DynamoDB:
             self.logger.info(f"Erreur lors de la récupération des requêtes : {e}")
             return None
 
-    def update_request_status(self, job_id, url, status_code, is_generation_completed=False, retry_increment=1):
+    def update_request_status(self, job_id, url, status_code, retry_increment=1):
         """
         Mettre à jour le statut et incrémenter les tentatives d'une requête.
         :param job_id: identifiant du job
         :param url: URL correspondant à la requête
         :param status_code: nouveau code de statut
-        :param is_generation_completed: True si la requête était génératrice de nouvelles requêtes et que la génération est terminée
         :param retry_increment: incrément du compteur de tentatives (par défaut 1)
         """
         try:
